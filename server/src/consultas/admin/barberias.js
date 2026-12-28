@@ -16,7 +16,7 @@ export const listarBarberias = () =>
 
 export const listarMiembros = () =>
   consultar(
-    `SELECT m.negocio_id, u.id AS usuario_id, u.nombre, u.correo, m.rol
+    `SELECT m.negocio_id, u.id AS usuario_id, u.nombre, u.correo, m.rol, m.sucursal_id
        FROM miembros m
        JOIN usuarios u ON u.id = m.usuario_id
       ORDER BY m.negocio_id, u.nombre`,
@@ -87,7 +87,7 @@ export async function eliminarBarberia(id) {
 }
 
 // Agrega una persona a la barbería. Si el correo ya existe, usa esa cuenta.
-export async function agregarMiembro(negocioId, { nombre, correo, clave, rol }) {
+export async function agregarMiembro(negocioId, { nombre, correo, clave, rol, sucursal_id }) {
   const conexion = await pool.getConnection();
   try {
     await conexion.beginTransaction();
@@ -101,7 +101,10 @@ export async function agregarMiembro(negocioId, { nombre, correo, clave, rol }) 
       );
       usuarioId = u.insertId;
     }
-    await conexion.query('INSERT INTO miembros (negocio_id, usuario_id, rol) VALUES (?, ?, ?)', [negocioId, usuarioId, rol]);
+    await conexion.query(
+      'INSERT INTO miembros (negocio_id, usuario_id, rol, sucursal_id) VALUES (?, ?, ?, ?)',
+      [negocioId, usuarioId, rol, sucursal_id ?? null],
+    );
     await conexion.commit();
     return usuarioId;
   } catch (err) {
@@ -143,13 +146,13 @@ export const eliminarSucursal = async (negocioId, id) => {
 };
 
 // ---- Usuarios de una barbería ----
-export async function actualizarMiembro(negocioId, usuarioId, { nombre, rol }) {
+export async function actualizarMiembro(negocioId, usuarioId, { nombre, rol, sucursal_id }) {
   const conexion = await pool.getConnection();
   try {
     await conexion.beginTransaction();
     const [m] = await conexion.query(
-      'UPDATE miembros SET rol = ? WHERE negocio_id = ? AND usuario_id = ?',
-      [rol, negocioId, usuarioId],
+      'UPDATE miembros SET rol = ?, sucursal_id = ? WHERE negocio_id = ? AND usuario_id = ?',
+      [rol, sucursal_id ?? null, negocioId, usuarioId],
     );
     if (!m.affectedRows) {
       await conexion.rollback();
@@ -165,3 +168,26 @@ export async function actualizarMiembro(negocioId, usuarioId, { nombre, rol }) {
     conexion.release();
   }
 }
+
+// Revisa que el nombre o el teléfono no estén ya en otra barbería. Devuelve el mensaje o null.
+export async function datosRepetidos({ nombre, telefono }, excluirId = 0) {
+  const [igual] = await consultar(
+    'SELECT id FROM negocios WHERE LOWER(nombre) = LOWER(?) AND id <> ? LIMIT 1',
+    [nombre, excluirId],
+  );
+  if (igual) return 'Ya existe una barbería con ese nombre.';
+  if (telefono) {
+    const [tel] = await consultar(
+      'SELECT id FROM negocios WHERE telefono = ? AND id <> ? LIMIT 1',
+      [telefono, excluirId],
+    );
+    if (tel) return 'Ese teléfono ya pertenece a otra barbería.';
+  }
+  return null;
+}
+
+// Confirma que la sucursal pertenece a la barbería
+export const sucursalDeBarberia = async (negocioId, sucursalId) => {
+  const [s] = await consultar('SELECT id FROM sucursales WHERE id = ? AND negocio_id = ?', [sucursalId, negocioId]);
+  return Boolean(s);
+};

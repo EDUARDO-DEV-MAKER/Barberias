@@ -91,12 +91,24 @@ const esquemaBarberia = z.object({
   telefono: z.string().trim().max(20).optional().or(z.literal('')),
   plan_id: z.coerce.number().int().positive(),
 });
-const esquemaMiembro = z.object({
-  nombre: z.string().trim().min(2).max(120),
-  correo: z.string().trim().toLowerCase().email(),
-  clave: z.string().min(10, 'La contraseña inicial debe tener al menos 10 caracteres.').max(200),
-  rol: z.enum(['dueno', 'encargado', 'recepcion', 'barbero']),
-});
+// Sucursal opcional: vacío = todas las sucursales
+const sucursalOpcional = z
+  .union([z.coerce.number().int().positive(), z.literal(''), z.null()])
+  .optional()
+  .transform((v) => (v === '' || v == null ? null : Number(v)));
+
+const esquemaMiembro = z
+  .object({
+    nombre: z.string().trim().min(2).max(120),
+    correo: z.string().trim().toLowerCase().email(),
+    clave: z.string().min(10, 'La contraseña inicial debe tener al menos 10 caracteres.').max(200),
+    rol: z.enum(['dueno', 'encargado', 'recepcion', 'barbero']),
+    sucursal_id: sucursalOpcional,
+  })
+  .refine((d) => d.rol !== 'encargado' || d.sucursal_id, {
+    message: 'Un encargado debe tener una sucursal asignada.',
+    path: ['sucursal_id'],
+  });
 
 const errorDeValidacion = (res, datos) =>
   res.status(400).json({ error: datos.error.issues[0]?.message ?? 'Revisa los datos.' });
@@ -124,6 +136,8 @@ router.post('/barberias', ...soloAdmin, async (req, res, next) => {
   try {
     const datos = esquemaBarberia.safeParse(req.body);
     if (!datos.success) return errorDeValidacion(res, datos);
+    const repetido = await barberias.datosRepetidos(datos.data);
+    if (repetido) return res.status(409).json({ error: repetido });
     res.status(201).json({ id: await barberias.crearBarberia(datos.data) });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Ya existe una barbería con ese nombre o enlace.' });
@@ -136,6 +150,8 @@ router.put('/barberias/:id', ...soloAdmin, async (req, res, next) => {
   try {
     const datos = esquemaBarberia.safeParse(req.body);
     if (!datos.success) return errorDeValidacion(res, datos);
+    const repetido = await barberias.datosRepetidos(datos.data, Number(req.params.id));
+    if (repetido) return res.status(409).json({ error: repetido });
     if (!(await barberias.actualizarBarberia(req.params.id, datos.data))) {
       return res.status(404).json({ error: 'Barbería no encontrada.' });
     }
@@ -174,6 +190,9 @@ router.post('/barberias/:id/miembros', ...soloAdmin, async (req, res, next) => {
   try {
     const datos = esquemaMiembro.safeParse(req.body);
     if (!datos.success) return errorDeValidacion(res, datos);
+    if (datos.data.sucursal_id && !(await barberias.sucursalDeBarberia(req.params.id, datos.data.sucursal_id))) {
+      return res.status(400).json({ error: 'Esa sucursal no pertenece a esta barbería.' });
+    }
     res.status(201).json({ usuarioId: await barberias.agregarMiembro(req.params.id, datos.data) });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Esa persona ya está en esta barbería.' });
@@ -193,10 +212,16 @@ router.delete('/barberias/:id/miembros/:usuarioId', ...soloAdmin, async (req, re
 });
 
 const esquemaSucursal = z.object({ nombre: z.string().trim().min(2).max(80) });
-const esquemaEdicionMiembro = z.object({
-  nombre: z.string().trim().min(2).max(120),
-  rol: z.enum(['dueno', 'encargado', 'recepcion', 'barbero']),
-});
+const esquemaEdicionMiembro = z
+  .object({
+    nombre: z.string().trim().min(2).max(120),
+    rol: z.enum(['dueno', 'encargado', 'recepcion', 'barbero']),
+    sucursal_id: sucursalOpcional,
+  })
+  .refine((d) => d.rol !== 'encargado' || d.sucursal_id, {
+    message: 'Un encargado debe tener una sucursal asignada.',
+    path: ['sucursal_id'],
+  });
 
 router.post('/barberias/:id/sucursales', ...soloAdmin, async (req, res, next) => {
   try {
@@ -244,6 +269,9 @@ router.put('/barberias/:id/miembros/:usuarioId', ...soloAdmin, async (req, res, 
   try {
     const datos = esquemaEdicionMiembro.safeParse(req.body);
     if (!datos.success) return errorDeValidacion(res, datos);
+    if (datos.data.sucursal_id && !(await barberias.sucursalDeBarberia(req.params.id, datos.data.sucursal_id))) {
+      return res.status(400).json({ error: 'Esa sucursal no pertenece a esta barbería.' });
+    }
     if (!(await barberias.actualizarMiembro(req.params.id, req.params.usuarioId, datos.data))) {
       return res.status(404).json({ error: 'Esa persona no está en la barbería.' });
     }

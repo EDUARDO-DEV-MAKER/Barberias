@@ -16,7 +16,7 @@ const slugDe = (texto) =>
   texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
 
 const vacioForm = { id: null, nombre: '', slug: '', telefono: '', plan_id: '' }
-const vacioMiembro = { nombre: '', correo: '', clave: '', rol: 'dueno' }
+const vacioMiembro = { nombre: '', correo: '', clave: '', rol: 'dueno', sucursal_id: '' }
 
 
 // Detalle desplegable: sucursales y usuarios de una barbería, con edición.
@@ -54,7 +54,7 @@ function Detalle({ barberia, alCambiar, setError, setAviso }) {
     ejecutar(() => api(`/api/admin/barberias/${id}/sucursales/${s.id}`, { metodo: 'DELETE' }), 'Sucursal eliminada.')
   }
   const guardarUsuario = () =>
-    ejecutar(() => api(`/api/admin/barberias/${id}/miembros/${editUsuario.usuario_id}`, { metodo: 'PUT', cuerpo: { nombre: editUsuario.nombre, rol: editUsuario.rol } }), 'Usuario actualizado.')
+    ejecutar(() => api(`/api/admin/barberias/${id}/miembros/${editUsuario.usuario_id}`, { metodo: 'PUT', cuerpo: { nombre: editUsuario.nombre, rol: editUsuario.rol, sucursal_id: editUsuario.sucursal_id } }), 'Usuario actualizado.')
       .then((ok) => ok && setEditUsuario(null))
   const quitarUsuario = (u) => {
     if (!window.confirm(`¿Quitar a ${u.nombre} de ${barberia.nombre}?`)) return
@@ -113,6 +113,10 @@ function Detalle({ barberia, alCambiar, setError, setAviso }) {
                     <select className={claseInput} value={editUsuario.rol} onChange={(e) => setEditUsuario({ ...editUsuario, rol: e.target.value })}>
                       {ROLES.map((r) => <option key={r.valor} value={r.valor}>{r.texto}</option>)}
                     </select>
+                    <select className={claseInput} value={editUsuario.sucursal_id ?? ''} onChange={(e) => setEditUsuario({ ...editUsuario, sucursal_id: e.target.value || null })}>
+                      <option value="">Todas las sucursales</option>
+                      {barberia.sucursalesLista.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+                    </select>
                     <button onClick={guardarUsuario} className="font-medium text-azul hover:underline">Guardar</button>
                     <button onClick={() => setEditUsuario(null)} className="text-slate-500 hover:underline">Cancelar</button>
                   </>
@@ -120,10 +124,10 @@ function Detalle({ barberia, alCambiar, setError, setAviso }) {
                   <>
                     <div className="min-w-[10rem] flex-1">
                       <p className="text-slate-900">{u.nombre}</p>
-                      <p className="text-xs text-slate-500">{u.correo}</p>
+                      <p className="text-xs text-slate-500">{u.correo} · {barberia.sucursalesLista.find((s) => s.id === u.sucursal_id)?.nombre ?? 'Todas las sucursales'}</p>
                     </div>
                     <Badge>{etiquetaRol(u.rol)}</Badge>
-                    <button onClick={() => setEditUsuario({ usuario_id: u.usuario_id, nombre: u.nombre, rol: u.rol })} className="font-medium text-azul hover:underline">Editar</button>
+                    <button onClick={() => setEditUsuario({ usuario_id: u.usuario_id, nombre: u.nombre, rol: u.rol, sucursal_id: u.sucursal_id })} className="font-medium text-azul hover:underline">Editar</button>
                     <button onClick={() => quitarUsuario(u)} className="font-medium text-rojo hover:underline">Quitar</button>
                   </>
                 )}
@@ -137,6 +141,10 @@ function Detalle({ barberia, alCambiar, setError, setAviso }) {
           <input required minLength={10} placeholder="Contraseña inicial (10+)" className={claseInput} value={nuevo.clave} onChange={(e) => setNuevo({ ...nuevo, clave: e.target.value })} />
           <select className={claseInput} value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value })}>
             {ROLES.map((r) => <option key={r.valor} value={r.valor}>{r.texto}</option>)}
+          </select>
+          <select className={claseInput} value={nuevo.sucursal_id} onChange={(e) => setNuevo({ ...nuevo, sucursal_id: e.target.value })}>
+            <option value="">Todas las sucursales</option>
+            {barberia.sucursalesLista.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
           </select>
           <Boton type="submit" className="sm:col-span-2">Agregar usuario</Boton>
         </form>
@@ -193,9 +201,21 @@ export default function Barberias() {
     setAviso('')
   }
 
+  // Evita enviar un nombre o teléfono que ya usa otra barbería
+  function repetidoLocal() {
+    const nombre = form.nombre.trim().toLowerCase()
+    const telefono = form.telefono.trim()
+    const otra = lista.filter((b) => b.id !== form.id)
+    if (otra.some((b) => b.nombre.trim().toLowerCase() === nombre)) return 'Ya existe una barbería con ese nombre.'
+    if (telefono && otra.some((b) => (b.telefono ?? '') === telefono)) return 'Ese teléfono ya pertenece a otra barbería.'
+    return ''
+  }
+
   async function guardar(e) {
     e.preventDefault()
     limpiarMensajes()
+    const repetido = repetidoLocal()
+    if (repetido) return setError(repetido)
     const cuerpo = { nombre: form.nombre, slug: form.slug || slugDe(form.nombre), telefono: form.telefono, plan_id: form.plan_id }
     try {
       if (form.id) {
