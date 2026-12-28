@@ -54,7 +54,7 @@ function Detalle({ barberia, alCambiar, setError, setAviso }) {
     ejecutar(() => api(`/api/admin/barberias/${id}/sucursales/${s.id}`, { metodo: 'DELETE' }), 'Sucursal eliminada.')
   }
   const guardarUsuario = () =>
-    ejecutar(() => api(`/api/admin/barberias/${id}/miembros/${editUsuario.usuario_id}`, { metodo: 'PUT', cuerpo: { nombre: editUsuario.nombre, rol: editUsuario.rol, sucursal_id: editUsuario.sucursal_id } }), 'Usuario actualizado.')
+    ejecutar(() => api(`/api/admin/barberias/${id}/miembros/${editUsuario.usuario_id}`, { metodo: 'PUT', cuerpo: { nombre: editUsuario.nombre, correo: editUsuario.correo, rol: editUsuario.rol, sucursal_id: editUsuario.sucursal_id } }), 'Usuario actualizado.')
       .then((ok) => ok && setEditUsuario(null))
   const quitarUsuario = (u) => {
     if (!window.confirm(`¿Quitar a ${u.nombre} de ${barberia.nombre}?`)) return
@@ -109,7 +109,8 @@ function Detalle({ barberia, alCambiar, setError, setAviso }) {
               <li key={u.usuario_id} className="flex flex-wrap items-center gap-3 py-2">
                 {editUsuario?.usuario_id === u.usuario_id ? (
                   <>
-                    <input className={`${claseInput} flex-1`} value={editUsuario.nombre} onChange={(e) => setEditUsuario({ ...editUsuario, nombre: e.target.value })} />
+                    <input className={`${claseInput} min-w-[10rem] flex-1`} value={editUsuario.nombre} onChange={(e) => setEditUsuario({ ...editUsuario, nombre: e.target.value })} />
+                    <input type="email" className={`${claseInput} min-w-[12rem] flex-1`} value={editUsuario.correo} onChange={(e) => setEditUsuario({ ...editUsuario, correo: e.target.value })} />
                     <select className={claseInput} value={editUsuario.rol} onChange={(e) => setEditUsuario({ ...editUsuario, rol: e.target.value })}>
                       {ROLES.map((r) => <option key={r.valor} value={r.valor}>{r.texto}</option>)}
                     </select>
@@ -127,7 +128,7 @@ function Detalle({ barberia, alCambiar, setError, setAviso }) {
                       <p className="text-xs text-slate-500">{u.correo} · {barberia.sucursalesLista.find((s) => s.id === u.sucursal_id)?.nombre ?? 'Todas las sucursales'}</p>
                     </div>
                     <Badge>{etiquetaRol(u.rol)}</Badge>
-                    <button onClick={() => setEditUsuario({ usuario_id: u.usuario_id, nombre: u.nombre, rol: u.rol, sucursal_id: u.sucursal_id })} className="font-medium text-azul hover:underline">Editar</button>
+                    <button onClick={() => setEditUsuario({ usuario_id: u.usuario_id, nombre: u.nombre, correo: u.correo, rol: u.rol, sucursal_id: u.sucursal_id })} className="font-medium text-azul hover:underline">Editar</button>
                     <button onClick={() => quitarUsuario(u)} className="font-medium text-rojo hover:underline">Quitar</button>
                   </>
                 )}

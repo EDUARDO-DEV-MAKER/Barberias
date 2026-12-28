@@ -146,7 +146,7 @@ export const eliminarSucursal = async (negocioId, id) => {
 };
 
 // ---- Usuarios de una barbería ----
-export async function actualizarMiembro(negocioId, usuarioId, { nombre, rol, sucursal_id }) {
+export async function actualizarMiembro(negocioId, usuarioId, { nombre, correo, rol, sucursal_id }) {
   const conexion = await pool.getConnection();
   try {
     await conexion.beginTransaction();
@@ -158,7 +158,7 @@ export async function actualizarMiembro(negocioId, usuarioId, { nombre, rol, suc
       await conexion.rollback();
       return false;
     }
-    await conexion.query('UPDATE usuarios SET nombre = ? WHERE id = ?', [nombre, usuarioId]);
+    await conexion.query('UPDATE usuarios SET nombre = ?, correo = ? WHERE id = ?', [nombre, correo, usuarioId]);
     await conexion.commit();
     return true;
   } catch (err) {

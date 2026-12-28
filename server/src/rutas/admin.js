@@ -215,6 +215,7 @@ const esquemaSucursal = z.object({ nombre: z.string().trim().min(2).max(80) });
 const esquemaEdicionMiembro = z
   .object({
     nombre: z.string().trim().min(2).max(120),
+    correo: z.string().trim().toLowerCase().email(),
     rol: z.enum(['dueno', 'encargado', 'recepcion', 'barbero']),
     sucursal_id: sucursalOpcional,
   })
@@ -277,6 +278,7 @@ router.put('/barberias/:id/miembros/:usuarioId', ...soloAdmin, async (req, res, 
     }
     res.json({ ok: true });
   } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Ese correo ya está registrado con otra cuenta.' });
     next(err);
   }
 });
