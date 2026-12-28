@@ -80,7 +80,15 @@ export default function Layout() {
             ))}
           </nav>
           </ScrollArea>
-          <p className="shrink-0 px-6 pb-6 pt-4 text-sm font-semibold italic text-white">{marca.eslogan}</p>
+          <div className="shrink-0 space-y-4 px-4 pb-6 pt-4">
+            <button
+              onClick={salir}
+              className="flex w-full items-center justify-center gap-2 rounded-full border border-white/20 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#dc2626] hover:border-[#dc2626]"
+            >
+              <LogOut size={16} /> Cerrar sesión
+            </button>
+            <p className="px-2 text-center text-sm font-semibold italic text-white">{marca.eslogan}</p>
+          </div>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
