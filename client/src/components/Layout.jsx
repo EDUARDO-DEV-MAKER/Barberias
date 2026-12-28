@@ -6,6 +6,7 @@ import { marca } from '../config'
 import { SesionContext } from '../contexto/sesion'
 import { grupos, modulosPara } from '../modulos/registro'
 import { ScrollArea } from './ui/scroll-area'
+import { Button } from './ui/button'
 
 function Logo() {
   return (
@@ -28,6 +29,7 @@ export default function Layout() {
   const navegar = useNavigate()
   const ubicacion = useLocation()
   const [estado, setEstado] = useState({ cargando: true, sesion: null })
+  const [confirmarSalida, setConfirmarSalida] = useState(false)
 
   useEffect(() => {
     api('/api/auth/sesion')
@@ -51,6 +53,22 @@ export default function Layout() {
 
   return (
     <SesionContext.Provider value={estado.sesion}>
+      {confirmarSalida && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-neutral-950/60 p-4 backdrop-blur-sm" role="dialog" aria-modal="true">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-[#dc2626]">
+              <LogOut size={22} />
+            </div>
+            <h2 className="text-lg font-semibold text-neutral-900">¿Cerrar sesión?</h2>
+            <p className="mt-1 text-sm text-neutral-500">Tendrás que volver a entrar con tu correo y contraseña para ver el panel.</p>
+            <div className="mt-6 flex justify-end gap-3">
+              <Button variante="contorno" onClick={() => setConfirmarSalida(false)}>Cancelar</Button>
+              <Button variante="acento" onClick={salir}>Sí, cerrar sesión</Button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="flex min-h-screen">
         <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col overflow-hidden bg-neutral-950 text-neutral-300">
           <Logo />
@@ -82,8 +100,8 @@ export default function Layout() {
           </ScrollArea>
           <div className="shrink-0 space-y-4 px-4 pb-6 pt-4">
             <button
-              onClick={salir}
-              className="flex w-full items-center justify-center gap-2 rounded-full border border-white/20 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-[#dc2626] hover:border-[#dc2626]"
+              onClick={() => setConfirmarSalida(true)}
+              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-white/20 px-4 py-2.5 text-sm font-medium text-white transition hover:border-[#dc2626] hover:bg-[#dc2626]"
             >
               <LogOut size={16} /> Cerrar sesión
             </button>
