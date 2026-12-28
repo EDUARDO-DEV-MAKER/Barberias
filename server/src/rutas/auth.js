@@ -68,6 +68,7 @@ const respuestaSesion = (s) => ({
     nombre: s.nombre,
     correo: s.correo,
     rol: s.rol ?? (s.es_admin_plataforma ? 'administrador' : null),
+    esAdmin: Boolean(s.es_admin_plataforma),
   },
   negocio: s.negocio_id ? { id: s.negocio_id, nombre: s.negocio } : null,
 });

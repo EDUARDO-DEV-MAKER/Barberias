@@ -1,10 +1,10 @@
 import { Bell, ChevronDown, LogOut, Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { NavLink, Navigate, Outlet, useNavigate } from 'react-router'
+import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { api } from '../api'
 import { marca } from '../config'
 import { SesionContext } from '../contexto/sesion'
-import { grupos, modulos } from '../modulos/registro'
+import { grupos, modulosPara } from '../modulos/registro'
 
 function Logo() {
   return (
@@ -25,6 +25,7 @@ const iniciales = (nombre = '') =>
 
 export default function Layout() {
   const navegar = useNavigate()
+  const ubicacion = useLocation()
   const [estado, setEstado] = useState({ cargando: true, sesion: null })
 
   useEffect(() => {
@@ -39,6 +40,8 @@ export default function Layout() {
   if (!estado.sesion) return <Navigate to="/login" replace />
 
   const { usuario, negocio } = estado.sesion
+  const permitidos = modulosPara(estado.sesion)
+  const rutaPermitida = permitidos.some((m) => m.ruta === ubicacion.pathname)
 
   async function salir() {
     await api('/api/auth/salir', { metodo: 'POST' }).catch(() => {})
@@ -48,13 +51,14 @@ export default function Layout() {
   return (
     <SesionContext.Provider value={estado.sesion}>
       <div className="flex min-h-screen">
-        <aside className="flex w-60 shrink-0 flex-col bg-marino-900 text-slate-300">
+        <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col overflow-hidden bg-marino-900 text-slate-300">
           <Logo />
-          <nav className="flex flex-1 flex-col gap-1 px-3">
+          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-4">
             {Object.entries(grupos).map(([clave, titulo]) => (
+              permitidos.some((m) => m.grupo === clave) && (
               <div key={clave} className="mt-4 first:mt-0">
                 <p className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-widest text-slate-400">{titulo}</p>
-                {modulos.filter((m) => m.grupo === clave).map(({ ruta, texto, icono: Icono, fin }) => (
+                {permitidos.filter((m) => m.grupo === clave).map(({ ruta, texto, icono: Icono, fin }) => (
                   <NavLink
                     key={ruta}
                     to={ruta}
@@ -70,9 +74,10 @@ export default function Layout() {
                   </NavLink>
                 ))}
               </div>
+              )
             ))}
           </nav>
-          <p className="px-6 pb-6 pt-8 text-sm font-semibold italic text-white">{marca.eslogan}</p>
+          <p className="shrink-0 px-6 pb-6 pt-4 text-sm font-semibold italic text-white">{marca.eslogan}</p>
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
@@ -103,7 +108,7 @@ export default function Layout() {
           </header>
 
           <main className="flex-1 p-6">
-            <Outlet />
+            {rutaPermitida ? <Outlet /> : <Navigate to={permitidos[0]?.ruta ?? '/login'} replace />}
           </main>
         </div>
       </div>
