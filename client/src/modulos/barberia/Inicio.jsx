@@ -73,7 +73,7 @@ function Calendario() {
           )
         })}
       </div>
-      <button className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-rojo py-3 font-semibold text-white shadow hover:bg-rojo-oscuro">
+      <button className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-950 py-3 font-semibold text-white shadow hover:bg-neutral-800">
         <Plus size={18} /> Nueva reserva
       </button>
     </Tarjeta>

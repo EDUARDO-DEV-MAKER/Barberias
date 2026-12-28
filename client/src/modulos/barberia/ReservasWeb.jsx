@@ -10,7 +10,7 @@ export default function ReservasWeb() {
   const [reserva, setReserva] = useState({ servicio: servicios[0].nombre, barbero: barberos[0].nombre, hora: '' })
   const [aviso, setAviso] = useState('')
   const libres = HORAS.filter((h) => !reservadas.some((r) => r.barbero === reserva.barbero && r.hora === h))
-  const link = `https://reservas.rojoazul.mx/${negocio.slug}`
+  const link = `${window.location.origin}/reservas/${negocio.slug}`
 
   function reservar(e) {
     e.preventDefault()

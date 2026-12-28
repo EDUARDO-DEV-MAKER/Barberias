@@ -13,7 +13,7 @@ export const planesCatalogo = [
 ]
 
 export const usuariosPlataforma = [
-  { id: 1, nombre: 'Carlos Méndez', correo: 'carlos@rojoazul.com', rol: 'Dueño', barberia: 'Barbería Ejemplo 1', activo: true },
+  { id: 1, nombre: 'Carlos Méndez', correo: 'carlos@treslobos.com', rol: 'Dueño', barberia: 'Barbería Ejemplo 1', activo: true },
   { id: 2, nombre: 'Lucía Ortega', correo: 'lucia@ejemplo.com', rol: 'Recepción', barberia: 'Barbería Ejemplo 1', activo: true },
   { id: 3, nombre: 'Diego Martín', correo: 'diego@ejemplo.com', rol: 'Barbero', barberia: 'Barbería Ejemplo 2', activo: true },
   { id: 4, nombre: 'Javier López', correo: 'javier@ejemplo.com', rol: 'Barbero', barberia: 'Barbería Ejemplo 3', activo: false },
@@ -81,8 +81,8 @@ export const cajaInicial = {
 export const pagosComision = [{ barberoId: 1, monto: 300, fecha: '2026-01-15' }]
 
 export const mensajesPendientes = [
-  { id: 1, tipo: 'Recordatorio de cita', cliente: 'Diego M.', telefono: '5522220001', hora: '09:00', texto: 'Hola Diego, te recordamos tu cita en Rojo Azul hoy a las 09:00.' },
-  { id: 2, tipo: 'Recordatorio de cita', cliente: 'Marcos R.', telefono: '5522220002', hora: '10:30', texto: 'Hola Marcos, te recordamos tu cita en Rojo Azul hoy a las 10:30.' },
+  { id: 1, tipo: 'Recordatorio de cita', cliente: 'Diego M.', telefono: '5522220001', hora: '09:00', texto: 'Hola Diego, te recordamos tu cita en Tres Lobos hoy a las 09:00.' },
+  { id: 2, tipo: 'Recordatorio de cita', cliente: 'Marcos R.', telefono: '5522220002', hora: '10:30', texto: 'Hola Marcos, te recordamos tu cita en Tres Lobos hoy a las 10:30.' },
 ]
 
 export const ventasPorDia = [
@@ -95,8 +95,8 @@ export const ventasPorDia = [
 ]
 
 export const negocio = {
-  nombre: 'Rojo Azul',
-  slug: 'rojo-azul',
+  nombre: 'Tres Lobos',
+  slug: 'tres-lobos',
   telefono: '55 0000 0000',
   direccion: 'Av. Ejemplo 123, Centro',
   colorPrimario: '#dc2626',

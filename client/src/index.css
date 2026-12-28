@@ -1,17 +1,49 @@
 @import "tailwindcss";
+@plugin "daisyui" {
+  themes: false;
+}
 
-/* Paleta del diseño: azul marino para la barra lateral y rojo para la acción principal */
+/* Tema Tres Lobos: negro como color principal, rojo y azul como acentos */
+@plugin "daisyui/theme" {
+  name: "tres-lobos";
+  default: true;
+  color-scheme: light;
+  --color-base-100: #ffffff;
+  --color-base-200: #f5f5f5;
+  --color-base-300: #e5e5e5;
+  --color-base-content: #171717;
+  --color-primary: #0a0a0a;
+  --color-primary-content: #ffffff;
+  --color-secondary: #1d4ed8;
+  --color-secondary-content: #ffffff;
+  --color-accent: #dc2626;
+  --color-accent-content: #ffffff;
+  --color-neutral: #171717;
+  --color-neutral-content: #fafafa;
+  --color-info: #1d4ed8;
+  --color-info-content: #ffffff;
+  --color-success: #15803d;
+  --color-success-content: #ffffff;
+  --color-warning: #b45309;
+  --color-warning-content: #ffffff;
+  --color-error: #dc2626;
+  --color-error-content: #ffffff;
+  --radius-box: 1rem;
+  --radius-field: 0.5rem;
+  --radius-selector: 9999px;
+}
+
+/* Colores de la marca usados por las pantallas */
 @theme {
-  --color-marino-50: #f1f4fa;
-  --color-marino-900: #0b1530;
-  --color-marino-800: #111d3d;
-  --color-marino-700: #1b2b52;
-  --color-azul: #1e3a8a;
+  --color-marino-900: #0a0a0a;
+  --color-marino-800: #171717;
+  --color-marino-700: #262626;
+  --color-azul: #1d4ed8;
   --color-rojo: #dc2626;
   --color-rojo-oscuro: #b91c1c;
   --font-sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
 }
 
 body {
-  @apply bg-slate-100 text-slate-800 antialiased;
+  @apply bg-base-200 text-base-content antialiased;
 }

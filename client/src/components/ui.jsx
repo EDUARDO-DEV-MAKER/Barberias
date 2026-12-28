@@ -1,15 +1,15 @@
-// Piezas reutilizables del diseño: tarjetas, encabezados, badges, botones y campos.
+// Piezas reutilizables construidas con DaisyUI (componentes sobre Tailwind).
 
 export function Tarjeta({ children, className = '' }) {
-  return <div className={`rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70 ${className}`}>{children}</div>
+  return <div className={`card bg-base-100 border border-base-300 shadow-sm ${className}`}><div className="card-body p-5">{children}</div></div>
 }
 
 export function Encabezado({ titulo, descripcion, children }) {
   return (
     <header className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="text-3xl font-bold text-marino-900">{titulo}</h1>
-        {descripcion && <p className="mt-1 text-slate-500">{descripcion}</p>}
+        <h1 className="text-3xl font-bold tracking-tight text-neutral">{titulo}</h1>
+        {descripcion && <p className="mt-1 text-base-content/60">{descripcion}</p>}
       </div>
       {children && <div className="flex items-center gap-3">{children}</div>}
     </header>
@@ -17,52 +17,47 @@ export function Encabezado({ titulo, descripcion, children }) {
 }
 
 const tonos = {
-  verde: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-  amarillo: 'bg-amber-50 text-amber-700 ring-amber-200',
-  rojo: 'bg-red-50 text-red-700 ring-red-200',
-  azul: 'bg-blue-50 text-azul ring-blue-200',
-  gris: 'bg-slate-100 text-slate-600 ring-slate-200',
+  verde: 'badge-success',
+  amarillo: 'badge-warning',
+  rojo: 'badge-error',
+  azul: 'badge-info',
+  gris: 'badge-neutral',
 }
 
 export function Badge({ tono = 'gris', children }) {
-  return <span className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-medium ring-1 ${tonos[tono]}`}>{children}</span>
+  return <span className={`badge badge-soft ${tonos[tono]} font-medium`}>{children}</span>
 }
 
 const variantes = {
-  primario: 'bg-rojo text-white shadow hover:bg-rojo-oscuro',
-  secundario: 'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
-  azul: 'bg-azul text-white shadow hover:bg-marino-700',
-  peligro: 'border border-red-200 bg-white text-red-600 hover:bg-red-50',
+  primario: 'btn-primary',
+  secundario: 'btn-outline',
+  azul: 'btn-secondary',
+  peligro: 'btn-outline btn-error',
 }
 
 export function Boton({ variante = 'primario', className = '', ...props }) {
-  return (
-    <button
-      type="button"
-      {...props}
-      className={`inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition disabled:opacity-50 ${variantes[variante]} ${className}`}
-    />
-  )
+  return <button type="button" {...props} className={`btn btn-sm h-10 rounded-lg px-4 ${variantes[variante]} ${className}`} />
 }
 
+// Clase para campos de texto, lista y área de texto (mismo estilo en todos)
 export const claseInput =
-  'w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 focus:border-azul focus:ring-2 focus:ring-azul/20'
+  'w-full rounded-lg border border-base-300 bg-base-100 px-3 py-2 text-sm text-base-content outline-none placeholder:text-base-content/40 focus:border-secondary focus:ring-2 focus:ring-secondary/20'
 
 export function Campo({ etiqueta, children, className = '' }) {
   return (
-    <label className={`block text-sm font-medium text-slate-700 ${className}`}>
+    <label className={`block text-sm font-medium text-base-content/80 ${className}`}>
       {etiqueta}
       <div className="mt-1 font-normal">{children}</div>
     </label>
   )
 }
 
-export function Aviso({ tono = 'verde', children }) {
-  if (!children) return null
-  const colores = {
-    verde: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
-    rojo: 'bg-red-50 text-red-800 ring-red-200',
-  }
-  return <p className={`rounded-lg px-4 py-2 text-sm ring-1 ${colores[tono]}`}>{children}</p>
+const avisos = {
+  verde: 'alert-success',
+  rojo: 'alert-error',
 }
 
+export function Aviso({ tono = 'verde', children }) {
+  if (!children) return null
+  return <div role="alert" className={`alert alert-soft ${avisos[tono]} py-2 text-sm`}>{children}</div>
+}

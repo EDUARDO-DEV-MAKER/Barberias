@@ -77,7 +77,7 @@ export default function Login() {
             <a href="#" className="font-medium text-rojo hover:underline">¿Olvidaste tu contraseña?</a>
           </div>
 
-          <button type="submit" className="mt-6 w-full rounded-lg bg-rojo py-3 font-semibold text-white shadow hover:bg-rojo-oscuro">
+          <button type="submit" className="mt-6 w-full rounded-lg bg-neutral-950 py-3 font-semibold text-white shadow hover:bg-neutral-800">
             Entrar
           </button>
           <p className="mt-6 text-center text-xs text-slate-400">Demostración: cualquier dato entra.</p>
