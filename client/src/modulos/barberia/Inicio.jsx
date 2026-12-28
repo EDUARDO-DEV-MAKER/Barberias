@@ -1,7 +1,7 @@
 import { ChevronRight, CheckCircle2, ChevronLeft, ChevronRight as Siguiente, Clock, Plus, Users, CalendarCheck } from 'lucide-react'
 import { Link } from 'react-router'
-import { proximasReservas, rendimientoBarberos, resumen, serviciosMasReservados, usuario } from '../data/mock'
-import { marca } from '../config'
+import { proximasReservas, rendimientoBarberos, resumen, serviciosMasReservados, usuario } from '../../data/mock'
+import { marca } from '../../config'
 
 const iconos = [Users, CalendarCheck, Clock, CheckCircle2]
 

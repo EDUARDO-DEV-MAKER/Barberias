@@ -1,20 +1,10 @@
-import { Bell, Calendar, ChevronDown, Megaphone, Scissors, Search, Settings, Users, UserRound, BarChart3, House, LogOut } from 'lucide-react'
+import { Bell, ChevronDown, LogOut, Search } from 'lucide-react'
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router'
+import { grupos, modulos } from '../modulos/registro'
 import { marca } from '../config'
 import { usuario } from '../data/mock'
 import { haySesion, cerrarSesion } from '../sesion'
 
-const menu = [
-  { to: '/', texto: 'Inicio', icono: House, fin: true },
-  { to: '/reservas', texto: 'Reservas', icono: Calendar },
-  { to: '/clientes', texto: 'Clientes', icono: Users },
-  { to: '/servicios', texto: 'Servicios', icono: Scissors },
-  { to: '/equipo', texto: 'Equipo', icono: UserRound },
-  { to: '/agenda', texto: 'Agenda', icono: Calendar },
-  { to: '/marketing', texto: 'Marketing', icono: Megaphone },
-  { to: '/reportes', texto: 'Reportes', icono: BarChart3 },
-  { to: '/configuracion', texto: 'Configuración', icono: Settings },
-]
 
 function Logo() {
   return (
@@ -45,20 +35,25 @@ export default function Layout() {
       <aside className="flex w-60 shrink-0 flex-col bg-marino-900 text-slate-300">
         <Logo />
         <nav className="flex flex-1 flex-col gap-1 px-3">
-          {menu.map(({ to, texto, icono: Icono, fin }) => (
-            <NavLink
-              key={to}
-              to={to}
-              end={fin}
-              className={({ isActive }) =>
-                `flex items-center gap-3 rounded-lg px-4 py-3 text-sm font-medium transition ${
-                  isActive ? 'bg-rojo text-white shadow' : 'hover:bg-marino-800 hover:text-white'
-                }`
-              }
-            >
-              <Icono size={18} />
-              {texto}
-            </NavLink>
+          {Object.entries(grupos).map(([clave, titulo]) => (
+            <div key={clave} className="mt-4 first:mt-0">
+              <p className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-widest text-slate-400">{titulo}</p>
+              {modulos.filter((m) => m.grupo === clave).map(({ ruta, texto, icono: Icono, fin }) => (
+                <NavLink
+                  key={ruta}
+                  to={ruta}
+                  end={fin}
+                  className={({ isActive }) =>
+                    `mb-1 flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
+                      isActive ? 'bg-rojo text-white shadow' : 'hover:bg-marino-800 hover:text-white'
+                    }`
+                  }
+                >
+                  <Icono size={18} />
+                  {texto}
+                </NavLink>
+              ))}
+            </div>
           ))}
         </nav>
         <p className="px-6 pb-6 pt-8 text-sm font-semibold italic text-white">{marca.eslogan}</p>
