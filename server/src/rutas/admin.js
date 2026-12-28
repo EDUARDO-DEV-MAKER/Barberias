@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { requerirSesion } from './auth.js';
 import { requerirAdmin } from '../permisos.js';
 import * as planes from '../consultas/admin/planes.js';
+import * as barberias from '../consultas/admin/barberias.js';
 import { resumenPlataforma } from '../consultas/admin/tablero.js';
 
 const router = Router();
@@ -76,6 +77,104 @@ router.delete('/planes/:id', ...soloAdmin, async (req, res, next) => {
     if (resultado === 'no_existe') return res.status(404).json({ error: 'Plan no encontrado.' });
     if (resultado === 'en_uso') {
       return res.status(409).json({ error: 'Este plan lo usan barberías o tiene historial. Desactívalo en su lugar.' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Barberías (A01–A03)
+const esquemaBarberia = z.object({
+  nombre: z.string().trim().min(2).max(120),
+  slug: z.string().trim().toLowerCase().regex(/^[a-z0-9-]{2,80}$/, 'Solo letras minúsculas, números y guiones.'),
+  telefono: z.string().trim().max(20).optional().or(z.literal('')),
+  plan_id: z.coerce.number().int().positive(),
+});
+const esquemaMiembro = z.object({
+  nombre: z.string().trim().min(2).max(120),
+  correo: z.string().trim().toLowerCase().email(),
+  clave: z.string().min(10, 'La contraseña inicial debe tener al menos 10 caracteres.').max(200),
+  rol: z.enum(['dueno', 'encargado', 'recepcion', 'barbero']),
+});
+
+const errorDeValidacion = (res, datos) =>
+  res.status(400).json({ error: datos.error.issues[0]?.message ?? 'Revisa los datos.' });
+
+router.get('/barberias', ...soloAdmin, async (req, res, next) => {
+  try {
+    const [lista, miembros] = await Promise.all([barberias.listarBarberias(), barberias.listarMiembros()]);
+    res.json(lista.map((b) => ({ ...b, usuarios: miembros.filter((m) => m.negocio_id === b.id) })));
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/barberias', ...soloAdmin, async (req, res, next) => {
+  try {
+    const datos = esquemaBarberia.safeParse(req.body);
+    if (!datos.success) return errorDeValidacion(res, datos);
+    res.status(201).json({ id: await barberias.crearBarberia(datos.data) });
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Ya existe una barbería con ese nombre o enlace.' });
+    if (err.code === 'ER_NO_REFERENCED_ROW_2') return res.status(400).json({ error: 'El plan elegido no existe.' });
+    next(err);
+  }
+});
+
+router.put('/barberias/:id', ...soloAdmin, async (req, res, next) => {
+  try {
+    const datos = esquemaBarberia.safeParse(req.body);
+    if (!datos.success) return errorDeValidacion(res, datos);
+    if (!(await barberias.actualizarBarberia(req.params.id, datos.data))) {
+      return res.status(404).json({ error: 'Barbería no encontrada.' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Ya existe una barbería con ese nombre o enlace.' });
+    next(err);
+  }
+});
+
+router.patch('/barberias/:id/suspension', ...soloAdmin, async (req, res, next) => {
+  try {
+    if (!(await barberias.suspenderBarberia(req.params.id, req.body?.suspendida === true))) {
+      return res.status(404).json({ error: 'Barbería no encontrada.' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/barberias/:id', ...soloAdmin, async (req, res, next) => {
+  try {
+    const resultado = await barberias.eliminarBarberia(req.params.id);
+    if (resultado === 'no_existe') return res.status(404).json({ error: 'Barbería no encontrada.' });
+    if (resultado === 'en_uso') {
+      return res.status(409).json({ error: 'Esta barbería ya tiene datos (citas, ventas o usuarios). Suspéndela en su lugar.' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.post('/barberias/:id/miembros', ...soloAdmin, async (req, res, next) => {
+  try {
+    const datos = esquemaMiembro.safeParse(req.body);
+    if (!datos.success) return errorDeValidacion(res, datos);
+    res.status(201).json({ usuarioId: await barberias.agregarMiembro(req.params.id, datos.data) });
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Esa persona ya está en esta barbería.' });
+    next(err);
+  }
+});
+
+router.delete('/barberias/:id/miembros/:usuarioId', ...soloAdmin, async (req, res, next) => {
+  try {
+    if (!(await barberias.quitarMiembro(req.params.id, req.params.usuarioId))) {
+      return res.status(404).json({ error: 'Esa persona no está en la barbería.' });
     }
     res.json({ ok: true });
   } catch (err) {

@@ -1,2 +1,118 @@
-// Consultas del módulo de admin "barberias". Pendiente: aún no hay endpoints para esta sección.
-export {};
+// Consultas del módulo A01–A03 · Barberías (alta, lista, edición, suspensión, usuarios).
+import { consultar, pool } from '../../db.js';
+import { crearHashClave } from '../../seguridad.js';
+
+export const listarBarberias = () =>
+  consultar(
+    `SELECT n.id, n.nombre, n.slug, n.telefono,
+            p.id AS plan_id, p.nombre AS plan,
+            s.vigente_hasta, s.suspendida,
+            (SELECT COUNT(*) FROM sucursales su WHERE su.negocio_id = n.id) AS sucursales
+       FROM negocios n
+       LEFT JOIN suscripciones s ON s.negocio_id = n.id
+       LEFT JOIN planes p ON p.id = s.plan_id
+      ORDER BY n.nombre`,
+  );
+
+export const listarMiembros = () =>
+  consultar(
+    `SELECT m.negocio_id, u.id AS usuario_id, u.nombre, u.correo, m.rol
+       FROM miembros m
+       JOIN usuarios u ON u.id = m.usuario_id
+      ORDER BY m.negocio_id, u.nombre`,
+  );
+
+// Alta completa: barbería, suscripción, reglas, sucursal principal. Todo o nada.
+export async function crearBarberia({ nombre, slug, telefono, plan_id }) {
+  const conexion = await pool.getConnection();
+  try {
+    await conexion.beginTransaction();
+    const [neg] = await conexion.query(
+      'INSERT INTO negocios (nombre, slug, telefono) VALUES (?, ?, ?)',
+      [nombre, slug, telefono || null],
+    );
+    await conexion.query(
+      'INSERT INTO suscripciones (negocio_id, plan_id, vigente_hasta) VALUES (?, ?, CURDATE() + INTERVAL 1 MONTH)',
+      [neg.insertId, plan_id],
+    );
+    await conexion.query('INSERT INTO reglas_citas (negocio_id) VALUES (?)', [neg.insertId]);
+    await conexion.query("INSERT INTO sucursales (negocio_id, nombre) VALUES (?, 'Principal')", [neg.insertId]);
+    await conexion.commit();
+    return neg.insertId;
+  } catch (err) {
+    await conexion.rollback();
+    throw err;
+  } finally {
+    conexion.release();
+  }
+}
+
+export async function actualizarBarberia(id, { nombre, slug, telefono, plan_id }) {
+  const conexion = await pool.getConnection();
+  try {
+    await conexion.beginTransaction();
+    const [r] = await conexion.query(
+      'UPDATE negocios SET nombre = ?, slug = ?, telefono = ? WHERE id = ?',
+      [nombre, slug, telefono || null, id],
+    );
+    if (!r.affectedRows) {
+      await conexion.rollback();
+      return false;
+    }
+    await conexion.query('UPDATE suscripciones SET plan_id = ? WHERE negocio_id = ?', [plan_id, id]);
+    await conexion.commit();
+    return true;
+  } catch (err) {
+    await conexion.rollback();
+    throw err;
+  } finally {
+    conexion.release();
+  }
+}
+
+export async function suspenderBarberia(id, suspendida) {
+  const r = await consultar('UPDATE suscripciones SET suspendida = ? WHERE negocio_id = ?', [suspendida ? 1 : 0, id]);
+  return r.affectedRows > 0;
+}
+
+// Borra la barbería solo si la base lo permite (si tiene datos, la base lo impide).
+export async function eliminarBarberia(id) {
+  try {
+    const r = await consultar('DELETE FROM negocios WHERE id = ?', [id]);
+    return r.affectedRows > 0 ? 'ok' : 'no_existe';
+  } catch (err) {
+    if (err.errno === 1451) return 'en_uso';
+    throw err;
+  }
+}
+
+// Agrega una persona a la barbería. Si el correo ya existe, usa esa cuenta.
+export async function agregarMiembro(negocioId, { nombre, correo, clave, rol }) {
+  const conexion = await pool.getConnection();
+  try {
+    await conexion.beginTransaction();
+    const [existente] = await conexion.query('SELECT id FROM usuarios WHERE correo = ?', [correo]);
+    let usuarioId = existente?.id;
+    if (!usuarioId) {
+      const hash = await crearHashClave(clave);
+      const [u] = await conexion.query(
+        'INSERT INTO usuarios (nombre, correo, password_hash) VALUES (?, ?, ?)',
+        [nombre, correo, hash],
+      );
+      usuarioId = u.insertId;
+    }
+    await conexion.query('INSERT INTO miembros (negocio_id, usuario_id, rol) VALUES (?, ?, ?)', [negocioId, usuarioId, rol]);
+    await conexion.commit();
+    return usuarioId;
+  } catch (err) {
+    await conexion.rollback();
+    throw err;
+  } finally {
+    conexion.release();
+  }
+}
+
+export const quitarMiembro = async (negocioId, usuarioId) => {
+  const r = await consultar('DELETE FROM miembros WHERE negocio_id = ? AND usuario_id = ?', [negocioId, usuarioId]);
+  return r.affectedRows > 0;
+};

@@ -1,113 +1,261 @@
 // Funciones del Excel: A01 Alta de barbería, A02 Lista y búsqueda, A03 Suspender o reactivar
-import { Plus, Search } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { ChevronDown, ChevronUp } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { api } from '../../api'
 import { Aviso, Badge, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
-import { barberias as inicial } from '../../data/catalogos'
 
-const estadoDe = (b) => {
-  if (b.suspendida) return { texto: 'Suspendida', tono: 'rojo' }
-  const dias = Math.round((new Date(b.vigenteHasta) - new Date()) / 86400000)
-  if (dias > 7) return { texto: 'Al corriente', tono: 'verde' }
-  if (dias >= 0) return { texto: 'Por vencer', tono: 'amarillo' }
-  if (dias >= -5) return { texto: 'En gracia', tono: 'amarillo' }
-  return { texto: 'Solo consulta', tono: 'rojo' }
-}
+const ROLES = [
+  { valor: 'dueno', texto: 'Dueño' },
+  { valor: 'encargado', texto: 'Encargado' },
+  { valor: 'recepcion', texto: 'Recepción' },
+  { valor: 'barbero', texto: 'Barbero' },
+]
+const etiquetaRol = (rol) => ROLES.find((r) => r.valor === rol)?.texto ?? rol
+
+const slugDe = (texto) =>
+  texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
+
+const vacioForm = { id: null, nombre: '', slug: '', telefono: '', plan_id: '' }
+const vacioMiembro = { nombre: '', correo: '', clave: '', rol: 'dueno' }
 
 export default function Barberias() {
-  const [lista, setLista] = useState(inicial)
+  const [lista, setLista] = useState([])
+  const [planes, setPlanes] = useState([])
+  const [cargando, setCargando] = useState(true)
   const [busqueda, setBusqueda] = useState('')
-  const [nueva, setNueva] = useState({ nombre: '', dueno: '', telefono: '', plan: 'Básico' })
+  const [form, setForm] = useState(vacioForm)
+  const [abierta, setAbierta] = useState(null)
+  const [miembro, setMiembro] = useState(vacioMiembro)
+  const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
 
+  async function cargar() {
+    setCargando(true)
+    try {
+      const [barberias, planesDatos] = await Promise.all([api('/api/admin/barberias'), api('/api/admin/planes')])
+      setLista(barberias)
+      setPlanes(planesDatos.filter((p) => p.activo))
+      setError('')
+    } catch (err) {
+      setError(err.message)
+    } finally {
+      setCargando(false)
+    }
+  }
+
+  useEffect(() => {
+    let vigente = true
+    Promise.all([api('/api/admin/barberias'), api('/api/admin/planes')])
+      .then(([barberias, planesDatos]) => {
+        if (!vigente) return
+        setLista(barberias)
+        setPlanes(planesDatos.filter((p) => p.activo))
+      })
+      .catch((err) => vigente && setError(err.message))
+      .finally(() => vigente && setCargando(false))
+    return () => {
+      vigente = false
+    }
+  }, [])
+
   const filtradas = useMemo(
-    () => lista.filter((b) => b.nombre.toLowerCase().includes(busqueda.toLowerCase())),
+    () => lista.filter((b) => `${b.nombre} ${b.slug} ${b.plan ?? ''}`.toLowerCase().includes(busqueda.toLowerCase())),
     [lista, busqueda],
   )
 
-  function alta(e) {
-    e.preventDefault()
-    const mensualidad = nueva.plan === 'Plus' ? 499 : 299
-    setLista([
-      ...lista,
-      { id: Date.now(), ...nueva, vigenteHasta: new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10), mensualidad, suspendida: false, alta: new Date().toISOString().slice(0, 10) },
-    ])
-    setNueva({ nombre: '', dueno: '', telefono: '', plan: 'Básico' })
-    setAviso('Barbería dada de alta con 30 días de vigencia.')
+  function limpiarMensajes() {
+    setError('')
+    setAviso('')
   }
 
-  function alternarSuspension(id) {
-    setLista(lista.map((b) => (b.id === id ? { ...b, suspendida: !b.suspendida } : b)))
+  async function guardar(e) {
+    e.preventDefault()
+    limpiarMensajes()
+    const cuerpo = { nombre: form.nombre, slug: form.slug || slugDe(form.nombre), telefono: form.telefono, plan_id: form.plan_id }
+    try {
+      if (form.id) {
+        await api(`/api/admin/barberias/${form.id}`, { metodo: 'PUT', cuerpo })
+        setAviso('Barbería actualizada.')
+      } else {
+        await api('/api/admin/barberias', { metodo: 'POST', cuerpo })
+        setAviso('Barbería creada.')
+      }
+      setForm(vacioForm)
+      cargar()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  function editar(b) {
+    limpiarMensajes()
+    setForm({ id: b.id, nombre: b.nombre, slug: b.slug, telefono: b.telefono ?? '', plan_id: b.plan_id ?? '' })
+  }
+
+  async function alternarSuspension(b) {
+    limpiarMensajes()
+    try {
+      await api(`/api/admin/barberias/${b.id}/suspension`, { metodo: 'PATCH', cuerpo: { suspendida: !b.suspendida } })
+      cargar()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function eliminar(b) {
+    if (!window.confirm(`¿Eliminar "${b.nombre}"? Esta acción no se puede deshacer.`)) return
+    limpiarMensajes()
+    try {
+      await api(`/api/admin/barberias/${b.id}`, { metodo: 'DELETE' })
+      setAviso('Barbería eliminada.')
+      cargar()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function agregarUsuario(e, barberia) {
+    e.preventDefault()
+    limpiarMensajes()
+    try {
+      await api(`/api/admin/barberias/${barberia.id}/miembros`, { metodo: 'POST', cuerpo: miembro })
+      setMiembro(vacioMiembro)
+      setAviso('Usuario agregado. Compártele su contraseña inicial.')
+      cargar()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
+  async function quitarUsuario(barberia, usuario) {
+    if (!window.confirm(`¿Quitar a ${usuario.nombre} de ${barberia.nombre}?`)) return
+    limpiarMensajes()
+    try {
+      await api(`/api/admin/barberias/${barberia.id}/miembros/${usuario.usuario_id}`, { metodo: 'DELETE' })
+      cargar()
+    } catch (err) {
+      setError(err.message)
+    }
   }
 
   return (
     <div className="space-y-6">
-      <Encabezado titulo="Barberías" descripcion="Altas, búsqueda y suspensión de cuentas." />
+      <Encabezado titulo="Barberías" descripcion="Alta, búsqueda, edición y suspensión de cuentas. Aquí también se ven sus usuarios y roles." />
 
       <Tarjeta>
-        <h2 className="mb-4 text-lg font-semibold text-slate-900">Alta de barbería</h2>
-        <form onSubmit={alta} className="grid gap-4 md:grid-cols-5 md:items-end">
+        <h2 className="mb-4 text-lg font-semibold text-slate-900">{form.id ? 'Editar barbería' : 'Alta de barbería'}</h2>
+        <form onSubmit={guardar} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <Campo etiqueta="Nombre">
-            <input required className={claseInput} value={nueva.nombre} onChange={(e) => setNueva({ ...nueva, nombre: e.target.value })} />
+            <input required className={claseInput} value={form.nombre}
+              onChange={(e) => setForm({ ...form, nombre: e.target.value, slug: form.id ? form.slug : slugDe(e.target.value) })} />
           </Campo>
-          <Campo etiqueta="Dueño">
-            <input required className={claseInput} value={nueva.dueno} onChange={(e) => setNueva({ ...nueva, dueno: e.target.value })} />
+          <Campo etiqueta="Enlace (slug)">
+            <input required className={claseInput} value={form.slug}
+              onChange={(e) => setForm({ ...form, slug: slugDe(e.target.value) })} />
           </Campo>
           <Campo etiqueta="Teléfono">
-            <input className={claseInput} value={nueva.telefono} onChange={(e) => setNueva({ ...nueva, telefono: e.target.value })} />
+            <input className={claseInput} value={form.telefono} onChange={(e) => setForm({ ...form, telefono: e.target.value })} />
           </Campo>
           <Campo etiqueta="Plan">
-            <select className={claseInput} value={nueva.plan} onChange={(e) => setNueva({ ...nueva, plan: e.target.value })}>
-              <option>Básico</option>
-              <option>Plus</option>
+            <select required className={claseInput} value={form.plan_id} onChange={(e) => setForm({ ...form, plan_id: e.target.value })}>
+              <option value="">Elige un plan</option>
+              {planes.map((p) => <option key={p.id} value={p.id}>{p.nombre} · {p.max_sucursales} suc.</option>)}
             </select>
           </Campo>
-          <Boton type="submit"><Plus size={16} /> Dar de alta</Boton>
+          <div className="flex items-end gap-3">
+            <Boton type="submit">{form.id ? 'Guardar cambios' : 'Dar de alta'}</Boton>
+            {form.id && <Boton variante="secundario" type="button" onClick={() => setForm(vacioForm)}>Cancelar</Boton>}
+          </div>
         </form>
-        <div className="mt-4"><Aviso>{aviso}</Aviso></div>
       </Tarjeta>
 
+      {error && <Aviso tono="rojo">{error}</Aviso>}
+      {aviso && <Aviso>{aviso}</Aviso>}
+
       <Tarjeta>
-        <div className="mb-4 flex items-center justify-between gap-4">
-          <h2 className="text-lg font-semibold text-slate-900">Barberías registradas</h2>
-          <div className="flex w-72 items-center gap-2 rounded-lg border border-slate-300 px-3">
-            <Search size={16} className="text-slate-400" />
-            <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar..." className="w-full py-2 text-sm outline-none" />
-          </div>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-slate-900">Todas las barberías</h2>
+          <input className={`${claseInput} max-w-xs`} placeholder="Buscar por nombre, enlace o plan…"
+            value={busqueda} onChange={(e) => setBusqueda(e.target.value)} />
         </div>
-        <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-            <tr>
-              <th className="rounded-l-lg px-3 py-2">Barbería</th>
-              <th className="px-3 py-2">Dueño</th>
-              <th className="px-3 py-2">Plan</th>
-              <th className="px-3 py-2">Vigente hasta</th>
-              <th className="px-3 py-2">Estado</th>
-              <th className="rounded-r-lg px-3 py-2 text-right">Acción</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
+
+        {cargando ? (
+          <p className="py-10 text-center text-sm text-slate-400">Cargando barberías…</p>
+        ) : filtradas.length === 0 ? (
+          <p className="py-10 text-center text-sm text-slate-400">No hay barberías que mostrar.</p>
+        ) : (
+          <div className="divide-y divide-slate-100">
             {filtradas.map((b) => {
-              const estado = estadoDe(b)
+              const expandida = abierta === b.id
               return (
-                <tr key={b.id}>
-                  <td className="px-3 py-3 font-medium text-slate-800">{b.nombre}</td>
-                  <td className="px-3 py-3 text-slate-600">{b.dueno}</td>
-                  <td className="px-3 py-3">{b.plan}</td>
-                  <td className="px-3 py-3">{b.vigenteHasta}</td>
-                  <td className="px-3 py-3"><Badge tono={b.suspendida ? 'rojo' : estado.tono}>{b.suspendida ? 'Suspendida' : estado.texto}</Badge></td>
-                  <td className="px-3 py-3 text-right">
-                    <Boton variante={b.suspendida ? 'secundario' : 'peligro'} onClick={() => alternarSuspension(b.id)}>
-                      {b.suspendida ? 'Reactivar' : 'Suspender'}
-                    </Boton>
-                  </td>
-                </tr>
+                <div key={b.id} className="py-3">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <button onClick={() => setAbierta(expandida ? null : b.id)} className="text-slate-500" aria-label="Ver usuarios">
+                      {expandida ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+                    </button>
+                    <div className="min-w-[12rem] flex-1">
+                      <p className="font-semibold text-slate-900">{b.nombre}</p>
+                      <p className="text-xs text-slate-500">/{b.slug} · {b.sucursales} suc. · {b.usuarios.length} usuarios</p>
+                    </div>
+                    <span className="text-sm text-slate-700">{b.plan ?? 'Sin plan'}</span>
+                    <Badge tono={b.suspendida ? 'rojo' : 'verde'}>{b.suspendida ? 'Suspendida' : 'Activa'}</Badge>
+                    <div className="flex gap-3 text-sm">
+                      <button onClick={() => editar(b)} className="font-medium text-azul hover:underline">Editar</button>
+                      <button onClick={() => alternarSuspension(b)} className="font-medium text-slate-600 hover:underline">
+                        {b.suspendida ? 'Reactivar' : 'Suspender'}
+                      </button>
+                      <button onClick={() => eliminar(b)} className="font-medium text-rojo hover:underline">Eliminar</button>
+                    </div>
+                  </div>
+
+                  {expandida && (
+                    <div className="mt-4 rounded-xl bg-slate-50 p-4">
+                      {b.usuarios.length === 0 ? (
+                        <p className="text-sm text-slate-400">Esta barbería todavía no tiene usuarios.</p>
+                      ) : (
+                        <table className="w-full text-left text-sm">
+                          <thead className="text-xs uppercase text-slate-500">
+                            <tr>
+                              <th className="px-2 py-2 font-medium">Nombre</th>
+                              <th className="px-2 py-2 font-medium">Correo</th>
+                              <th className="px-2 py-2 font-medium">Rol</th>
+                              <th className="px-2 py-2 text-right font-medium"> </th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-slate-200">
+                            {b.usuarios.map((u) => (
+                              <tr key={u.usuario_id}>
+                                <td className="px-2 py-2 text-slate-900">{u.nombre}</td>
+                                <td className="px-2 py-2 text-slate-600">{u.correo}</td>
+                                <td className="px-2 py-2"><Badge>{etiquetaRol(u.rol)}</Badge></td>
+                                <td className="px-2 py-2 text-right">
+                                  <button onClick={() => quitarUsuario(b, u)} className="font-medium text-rojo hover:underline">Quitar</button>
+                                </td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      )}
+
+                      <form onSubmit={(e) => agregarUsuario(e, b)} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+                        <input required placeholder="Nombre" className={claseInput} value={miembro.nombre}
+                          onChange={(e) => setMiembro({ ...miembro, nombre: e.target.value })} />
+                        <input required type="email" placeholder="Correo" className={claseInput} value={miembro.correo}
+                          onChange={(e) => setMiembro({ ...miembro, correo: e.target.value })} />
+                        <input required type="text" minLength={10} placeholder="Contraseña inicial (10+)" className={claseInput} value={miembro.clave}
+                          onChange={(e) => setMiembro({ ...miembro, clave: e.target.value })} />
+                        <select className={claseInput} value={miembro.rol} onChange={(e) => setMiembro({ ...miembro, rol: e.target.value })}>
+                          {ROLES.map((r) => <option key={r.valor} value={r.valor}>{r.texto}</option>)}
+                        </select>
+                        <Boton type="submit">Agregar usuario</Boton>
+                      </form>
+                    </div>
+                  )}
+                </div>
               )
             })}
-            {filtradas.length === 0 && (
-              <tr><td colSpan={6} className="px-3 py-6 text-center text-slate-400">Sin resultados</td></tr>
-            )}
-          </tbody>
-        </table>
+          </div>
+        )}
       </Tarjeta>
     </div>
   )
