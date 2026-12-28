@@ -5,7 +5,7 @@ import { crearHashClave } from '../../seguridad.js';
 export const listarBarberias = () =>
   consultar(
     `SELECT n.id, n.nombre, n.slug, n.telefono,
-            p.id AS plan_id, p.nombre AS plan,
+            p.id AS plan_id, p.nombre AS plan, p.max_sucursales,
             s.vigente_hasta, s.suspendida,
             (SELECT COUNT(*) FROM sucursales su WHERE su.negocio_id = n.id) AS sucursales
        FROM negocios n
@@ -116,3 +116,52 @@ export const quitarMiembro = async (negocioId, usuarioId) => {
   const r = await consultar('DELETE FROM miembros WHERE negocio_id = ? AND usuario_id = ?', [negocioId, usuarioId]);
   return r.affectedRows > 0;
 };
+
+// ---- Sucursales ----
+export const listarSucursales = () =>
+  consultar('SELECT id, negocio_id, nombre FROM sucursales ORDER BY negocio_id, nombre');
+
+export const crearSucursal = async (negocioId, nombre) => {
+  const r = await consultar('INSERT INTO sucursales (negocio_id, nombre) VALUES (?, ?)', [negocioId, nombre]);
+  return r.insertId;
+};
+
+export const renombrarSucursal = async (negocioId, id, nombre) => {
+  const r = await consultar('UPDATE sucursales SET nombre = ? WHERE id = ? AND negocio_id = ?', [nombre, id, negocioId]);
+  return r.affectedRows > 0;
+};
+
+// Devuelve 'ok', 'no_existe' o 'en_uso' (si tiene barberos o citas asignadas)
+export const eliminarSucursal = async (negocioId, id) => {
+  try {
+    const r = await consultar('DELETE FROM sucursales WHERE id = ? AND negocio_id = ?', [id, negocioId]);
+    return r.affectedRows > 0 ? 'ok' : 'no_existe';
+  } catch (err) {
+    if (err.errno === 1451) return 'en_uso';
+    throw err;
+  }
+};
+
+// ---- Usuarios de una barbería ----
+export async function actualizarMiembro(negocioId, usuarioId, { nombre, rol }) {
+  const conexion = await pool.getConnection();
+  try {
+    await conexion.beginTransaction();
+    const [m] = await conexion.query(
+      'UPDATE miembros SET rol = ? WHERE negocio_id = ? AND usuario_id = ?',
+      [rol, negocioId, usuarioId],
+    );
+    if (!m.affectedRows) {
+      await conexion.rollback();
+      return false;
+    }
+    await conexion.query('UPDATE usuarios SET nombre = ? WHERE id = ?', [nombre, usuarioId]);
+    await conexion.commit();
+    return true;
+  } catch (err) {
+    await conexion.rollback();
+    throw err;
+  } finally {
+    conexion.release();
+  }
+}

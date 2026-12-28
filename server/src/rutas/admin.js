@@ -103,8 +103,18 @@ const errorDeValidacion = (res, datos) =>
 
 router.get('/barberias', ...soloAdmin, async (req, res, next) => {
   try {
-    const [lista, miembros] = await Promise.all([barberias.listarBarberias(), barberias.listarMiembros()]);
-    res.json(lista.map((b) => ({ ...b, usuarios: miembros.filter((m) => m.negocio_id === b.id) })));
+    const [lista, miembros, sucursales] = await Promise.all([
+      barberias.listarBarberias(),
+      barberias.listarMiembros(),
+      barberias.listarSucursales(),
+    ]);
+    res.json(
+      lista.map((b) => ({
+        ...b,
+        usuarios: miembros.filter((m) => m.negocio_id === b.id),
+        sucursalesLista: sucursales.filter((s) => s.negocio_id === b.id),
+      })),
+    );
   } catch (err) {
     next(err);
   }
@@ -174,6 +184,67 @@ router.post('/barberias/:id/miembros', ...soloAdmin, async (req, res, next) => {
 router.delete('/barberias/:id/miembros/:usuarioId', ...soloAdmin, async (req, res, next) => {
   try {
     if (!(await barberias.quitarMiembro(req.params.id, req.params.usuarioId))) {
+      return res.status(404).json({ error: 'Esa persona no está en la barbería.' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const esquemaSucursal = z.object({ nombre: z.string().trim().min(2).max(80) });
+const esquemaEdicionMiembro = z.object({
+  nombre: z.string().trim().min(2).max(120),
+  rol: z.enum(['dueno', 'encargado', 'recepcion', 'barbero']),
+});
+
+router.post('/barberias/:id/sucursales', ...soloAdmin, async (req, res, next) => {
+  try {
+    const datos = esquemaSucursal.safeParse(req.body);
+    if (!datos.success) return errorDeValidacion(res, datos);
+    res.status(201).json({ id: await barberias.crearSucursal(req.params.id, datos.data.nombre) });
+  } catch (err) {
+    // 1644: el trigger del plan no permite más sucursales
+    if (err.errno === 1644 || err.sqlState === '45000') {
+      return res.status(409).json({ error: 'El plan de esta barbería no permite más sucursales. Cambia el plan para agregar.' });
+    }
+    if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Ya existe una sucursal con ese nombre.' });
+    next(err);
+  }
+});
+
+router.put('/barberias/:id/sucursales/:sucursalId', ...soloAdmin, async (req, res, next) => {
+  try {
+    const datos = esquemaSucursal.safeParse(req.body);
+    if (!datos.success) return errorDeValidacion(res, datos);
+    if (!(await barberias.renombrarSucursal(req.params.id, req.params.sucursalId, datos.data.nombre))) {
+      return res.status(404).json({ error: 'Sucursal no encontrada.' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Ya existe una sucursal con ese nombre.' });
+    next(err);
+  }
+});
+
+router.delete('/barberias/:id/sucursales/:sucursalId', ...soloAdmin, async (req, res, next) => {
+  try {
+    const resultado = await barberias.eliminarSucursal(req.params.id, req.params.sucursalId);
+    if (resultado === 'no_existe') return res.status(404).json({ error: 'Sucursal no encontrada.' });
+    if (resultado === 'en_uso') {
+      return res.status(409).json({ error: 'La sucursal tiene barberos o citas asignadas. Muévelos antes de eliminarla.' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/barberias/:id/miembros/:usuarioId', ...soloAdmin, async (req, res, next) => {
+  try {
+    const datos = esquemaEdicionMiembro.safeParse(req.body);
+    if (!datos.success) return errorDeValidacion(res, datos);
+    if (!(await barberias.actualizarMiembro(req.params.id, req.params.usuarioId, datos.data))) {
       return res.status(404).json({ error: 'Esa persona no está en la barbería.' });
     }
     res.json({ ok: true });

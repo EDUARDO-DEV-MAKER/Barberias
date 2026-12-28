@@ -18,6 +18,133 @@ const slugDe = (texto) =>
 const vacioForm = { id: null, nombre: '', slug: '', telefono: '', plan_id: '' }
 const vacioMiembro = { nombre: '', correo: '', clave: '', rol: 'dueno' }
 
+
+// Detalle desplegable: sucursales y usuarios de una barbería, con edición.
+function Detalle({ barberia, alCambiar, setError, setAviso }) {
+  const [nuevaSucursal, setNuevaSucursal] = useState('')
+  const [editSucursal, setEditSucursal] = useState(null)
+  const [editUsuario, setEditUsuario] = useState(null)
+  const [nuevo, setNuevo] = useState(vacioMiembro)
+
+  async function ejecutar(fn, mensajeOk) {
+    setError('')
+    setAviso('')
+    try {
+      await fn()
+      if (mensajeOk) setAviso(mensajeOk)
+      alCambiar()
+      return true
+    } catch (err) {
+      setError(err.message)
+      return false
+    }
+  }
+
+  const id = barberia.id
+  const crearSucursal = (e) => {
+    e.preventDefault()
+    ejecutar(() => api(`/api/admin/barberias/${id}/sucursales`, { metodo: 'POST', cuerpo: { nombre: nuevaSucursal } }), 'Sucursal agregada.')
+      .then((ok) => ok && setNuevaSucursal(''))
+  }
+  const guardarSucursal = () =>
+    ejecutar(() => api(`/api/admin/barberias/${id}/sucursales/${editSucursal.id}`, { metodo: 'PUT', cuerpo: { nombre: editSucursal.nombre } }), 'Sucursal actualizada.')
+      .then((ok) => ok && setEditSucursal(null))
+  const borrarSucursal = (s) => {
+    if (!window.confirm(`¿Eliminar la sucursal "${s.nombre}"?`)) return
+    ejecutar(() => api(`/api/admin/barberias/${id}/sucursales/${s.id}`, { metodo: 'DELETE' }), 'Sucursal eliminada.')
+  }
+  const guardarUsuario = () =>
+    ejecutar(() => api(`/api/admin/barberias/${id}/miembros/${editUsuario.usuario_id}`, { metodo: 'PUT', cuerpo: { nombre: editUsuario.nombre, rol: editUsuario.rol } }), 'Usuario actualizado.')
+      .then((ok) => ok && setEditUsuario(null))
+  const quitarUsuario = (u) => {
+    if (!window.confirm(`¿Quitar a ${u.nombre} de ${barberia.nombre}?`)) return
+    ejecutar(() => api(`/api/admin/barberias/${id}/miembros/${u.usuario_id}`, { metodo: 'DELETE' }), 'Usuario quitado.')
+  }
+  const agregarUsuario = (e) => {
+    e.preventDefault()
+    ejecutar(() => api(`/api/admin/barberias/${id}/miembros`, { metodo: 'POST', cuerpo: nuevo }), 'Usuario agregado. Compártele su contraseña inicial.')
+      .then((ok) => ok && setNuevo(vacioMiembro))
+  }
+
+  return (
+    <div className="mt-4 grid gap-6 rounded-xl bg-slate-50 p-4 xl:grid-cols-2">
+      <section>
+        <h3 className="mb-3 font-semibold text-slate-900">Sucursales ({barberia.sucursalesLista.length} de {barberia.max_sucursales ?? '—'})</h3>
+        {barberia.sucursalesLista.length === 0 ? (
+          <p className="mb-3 text-sm text-slate-400">Sin sucursales.</p>
+        ) : (
+          <ul className="mb-3 divide-y divide-slate-200">
+            {barberia.sucursalesLista.map((s) => (
+              <li key={s.id} className="flex items-center gap-3 py-2">
+                {editSucursal?.id === s.id ? (
+                  <>
+                    <input className={claseInput} value={editSucursal.nombre} onChange={(e) => setEditSucursal({ ...editSucursal, nombre: e.target.value })} />
+                    <button onClick={guardarSucursal} className="font-medium text-azul hover:underline">Guardar</button>
+                    <button onClick={() => setEditSucursal(null)} className="text-slate-500 hover:underline">Cancelar</button>
+                  </>
+                ) : (
+                  <>
+                    <span className="flex-1 text-slate-900">{s.nombre}</span>
+                    <button onClick={() => setEditSucursal({ id: s.id, nombre: s.nombre })} className="font-medium text-azul hover:underline">Editar</button>
+                    <button onClick={() => borrarSucursal(s)} className="font-medium text-rojo hover:underline">Eliminar</button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <form onSubmit={crearSucursal} className="flex gap-3">
+          <input required placeholder="Nombre de la nueva sucursal" className={claseInput} value={nuevaSucursal} onChange={(e) => setNuevaSucursal(e.target.value)} />
+          <Boton type="submit">Agregar</Boton>
+        </form>
+      </section>
+
+      <section>
+        <h3 className="mb-3 font-semibold text-slate-900">Usuarios ({barberia.usuarios.length})</h3>
+        {barberia.usuarios.length === 0 ? (
+          <p className="mb-3 text-sm text-slate-400">Esta barbería todavía no tiene usuarios.</p>
+        ) : (
+          <ul className="mb-3 divide-y divide-slate-200">
+            {barberia.usuarios.map((u) => (
+              <li key={u.usuario_id} className="flex flex-wrap items-center gap-3 py-2">
+                {editUsuario?.usuario_id === u.usuario_id ? (
+                  <>
+                    <input className={`${claseInput} flex-1`} value={editUsuario.nombre} onChange={(e) => setEditUsuario({ ...editUsuario, nombre: e.target.value })} />
+                    <select className={claseInput} value={editUsuario.rol} onChange={(e) => setEditUsuario({ ...editUsuario, rol: e.target.value })}>
+                      {ROLES.map((r) => <option key={r.valor} value={r.valor}>{r.texto}</option>)}
+                    </select>
+                    <button onClick={guardarUsuario} className="font-medium text-azul hover:underline">Guardar</button>
+                    <button onClick={() => setEditUsuario(null)} className="text-slate-500 hover:underline">Cancelar</button>
+                  </>
+                ) : (
+                  <>
+                    <div className="min-w-[10rem] flex-1">
+                      <p className="text-slate-900">{u.nombre}</p>
+                      <p className="text-xs text-slate-500">{u.correo}</p>
+                    </div>
+                    <Badge>{etiquetaRol(u.rol)}</Badge>
+                    <button onClick={() => setEditUsuario({ usuario_id: u.usuario_id, nombre: u.nombre, rol: u.rol })} className="font-medium text-azul hover:underline">Editar</button>
+                    <button onClick={() => quitarUsuario(u)} className="font-medium text-rojo hover:underline">Quitar</button>
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <form onSubmit={agregarUsuario} className="grid gap-3 sm:grid-cols-2">
+          <input required placeholder="Nombre" className={claseInput} value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} />
+          <input required type="email" placeholder="Correo" className={claseInput} value={nuevo.correo} onChange={(e) => setNuevo({ ...nuevo, correo: e.target.value })} />
+          <input required minLength={10} placeholder="Contraseña inicial (10+)" className={claseInput} value={nuevo.clave} onChange={(e) => setNuevo({ ...nuevo, clave: e.target.value })} />
+          <select className={claseInput} value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value })}>
+            {ROLES.map((r) => <option key={r.valor} value={r.valor}>{r.texto}</option>)}
+          </select>
+          <Boton type="submit" className="sm:col-span-2">Agregar usuario</Boton>
+        </form>
+      </section>
+    </div>
+  )
+}
+
 export default function Barberias() {
   const [lista, setLista] = useState([])
   const [planes, setPlanes] = useState([])
@@ -25,12 +152,10 @@ export default function Barberias() {
   const [busqueda, setBusqueda] = useState('')
   const [form, setForm] = useState(vacioForm)
   const [abierta, setAbierta] = useState(null)
-  const [miembro, setMiembro] = useState(vacioMiembro)
   const [error, setError] = useState('')
   const [aviso, setAviso] = useState('')
 
   async function cargar() {
-    setCargando(true)
     try {
       const [barberias, planesDatos] = await Promise.all([api('/api/admin/barberias'), api('/api/admin/planes')])
       setLista(barberias)
@@ -114,30 +239,6 @@ export default function Barberias() {
     }
   }
 
-  async function agregarUsuario(e, barberia) {
-    e.preventDefault()
-    limpiarMensajes()
-    try {
-      await api(`/api/admin/barberias/${barberia.id}/miembros`, { metodo: 'POST', cuerpo: miembro })
-      setMiembro(vacioMiembro)
-      setAviso('Usuario agregado. Compártele su contraseña inicial.')
-      cargar()
-    } catch (err) {
-      setError(err.message)
-    }
-  }
-
-  async function quitarUsuario(barberia, usuario) {
-    if (!window.confirm(`¿Quitar a ${usuario.nombre} de ${barberia.nombre}?`)) return
-    limpiarMensajes()
-    try {
-      await api(`/api/admin/barberias/${barberia.id}/miembros/${usuario.usuario_id}`, { metodo: 'DELETE' })
-      cargar()
-    } catch (err) {
-      setError(err.message)
-    }
-  }
-
   return (
     <div className="space-y-6">
       <Encabezado titulo="Barberías" descripcion="Alta, búsqueda, edición y suspensión de cuentas. Aquí también se ven sus usuarios y roles." />
@@ -208,49 +309,7 @@ export default function Barberias() {
                     </div>
                   </div>
 
-                  {expandida && (
-                    <div className="mt-4 rounded-xl bg-slate-50 p-4">
-                      {b.usuarios.length === 0 ? (
-                        <p className="text-sm text-slate-400">Esta barbería todavía no tiene usuarios.</p>
-                      ) : (
-                        <table className="w-full text-left text-sm">
-                          <thead className="text-xs uppercase text-slate-500">
-                            <tr>
-                              <th className="px-2 py-2 font-medium">Nombre</th>
-                              <th className="px-2 py-2 font-medium">Correo</th>
-                              <th className="px-2 py-2 font-medium">Rol</th>
-                              <th className="px-2 py-2 text-right font-medium"> </th>
-                            </tr>
-                          </thead>
-                          <tbody className="divide-y divide-slate-200">
-                            {b.usuarios.map((u) => (
-                              <tr key={u.usuario_id}>
-                                <td className="px-2 py-2 text-slate-900">{u.nombre}</td>
-                                <td className="px-2 py-2 text-slate-600">{u.correo}</td>
-                                <td className="px-2 py-2"><Badge>{etiquetaRol(u.rol)}</Badge></td>
-                                <td className="px-2 py-2 text-right">
-                                  <button onClick={() => quitarUsuario(b, u)} className="font-medium text-rojo hover:underline">Quitar</button>
-                                </td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      )}
-
-                      <form onSubmit={(e) => agregarUsuario(e, b)} className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
-                        <input required placeholder="Nombre" className={claseInput} value={miembro.nombre}
-                          onChange={(e) => setMiembro({ ...miembro, nombre: e.target.value })} />
-                        <input required type="email" placeholder="Correo" className={claseInput} value={miembro.correo}
-                          onChange={(e) => setMiembro({ ...miembro, correo: e.target.value })} />
-                        <input required type="text" minLength={10} placeholder="Contraseña inicial (10+)" className={claseInput} value={miembro.clave}
-                          onChange={(e) => setMiembro({ ...miembro, clave: e.target.value })} />
-                        <select className={claseInput} value={miembro.rol} onChange={(e) => setMiembro({ ...miembro, rol: e.target.value })}>
-                          {ROLES.map((r) => <option key={r.valor} value={r.valor}>{r.texto}</option>)}
-                        </select>
-                        <Boton type="submit">Agregar usuario</Boton>
-                      </form>
-                    </div>
-                  )}
+                  {expandida && <Detalle barberia={b} alCambiar={cargar} setError={setError} setAviso={setAviso} />}
                 </div>
               )
             })}
