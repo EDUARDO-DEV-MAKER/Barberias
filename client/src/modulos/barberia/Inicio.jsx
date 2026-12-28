@@ -7,23 +7,6 @@ import { useSesion } from '../../contexto/sesion'
 
 const resumenVacio = { clientesHoy: 0, reservasTotal: 0, reservasConfirmadas: 0, serviciosCompletados: 0 }
 
-// Reloj en vivo: fecha completa, hora, minutos y segundos (hora de la Ciudad de México)
-function RelojEnVivo() {
-  const [ahora, setAhora] = useState(() => new Date())
-  useEffect(() => {
-    const id = setInterval(() => setAhora(new Date()), 1000)
-    return () => clearInterval(id)
-  }, [])
-  const fecha = ahora.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'America/Mexico_City' })
-  const hora = ahora.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: 'America/Mexico_City' })
-  return (
-    <div className="text-right">
-      <p className="text-sm capitalize text-slate-500">{fecha}</p>
-      <p className="font-mono text-2xl font-semibold tabular-nums text-neutral-900">{hora}</p>
-    </div>
-  )
-}
-
 function Tarjeta({ children, className = '' }) {
   return <div className={`rounded-2xl bg-white p-5 shadow-sm ring-1 ring-slate-200/70 ${className}`}>{children}</div>
 }
@@ -105,7 +88,6 @@ export default function Inicio() {
           <h1 className="text-3xl font-bold text-marino-900">¡Buenas, {usuario.nombre.split(' ')[0]}!</h1>
           <p className="mt-1 text-slate-500">{negocio ? `Resumen de ${negocio.nombre}.` : 'Tu cuenta aún no tiene una barbería asignada.'}</p>
         </div>
-        <RelojEnVivo />
       </header>
 
       {error && <p role="alert" className="rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700 ring-1 ring-red-200">{error}</p>}

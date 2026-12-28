@@ -7,6 +7,7 @@ import { SesionContext } from '../contexto/sesion'
 import { grupos, modulosPara } from '../modulos/registro'
 import { ScrollArea } from './ui/scroll-area'
 import { Button } from './ui/button'
+import { Reloj } from './ui/reloj'
 
 function Logo() {
   return (
@@ -117,6 +118,7 @@ export default function Layout() {
               <kbd className="rounded border border-slate-300 bg-white px-1.5 text-xs">⌘ K</kbd>
             </div>
             <div className="ml-auto flex items-center gap-5">
+              <Reloj />
               <button className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100" aria-label="Notificaciones">
                 <Bell size={20} />
               </button>
