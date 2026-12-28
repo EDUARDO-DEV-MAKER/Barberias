@@ -5,6 +5,7 @@ import morgan from 'morgan';
 import { consultar } from './db.js';
 import authRutas from './rutas/auth.js';
 import inicioRutas from './rutas/inicio.js';
+import adminRutas from './rutas/admin.js';
 
 // ORIGENES: lista separada por comas de los sitios que pueden llamar a la API.
 // Si no se define, se usa el puerto por defecto de Vite para desarrollo.
@@ -27,6 +28,7 @@ app.get('/salud', async (req, res) => {
 
 app.use('/api/auth', authRutas);
 app.use('/api/inicio', inicioRutas);
+app.use('/api/admin', adminRutas);
 
 app.use((err, req, res, next) => {
   console.error(err);

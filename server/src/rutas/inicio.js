@@ -2,6 +2,7 @@
 import { Router } from 'express';
 import { consultar } from '../db.js';
 import { requerirSesion } from './auth.js';
+import { requerirRol, ROLES_BARBERIA } from '../permisos.js';
 
 // Zona de la barbería (centro de México, como en las vistas de la base de datos)
 const DIA_HOY = "DATE(CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '-06:00'))";
@@ -9,7 +10,7 @@ const DIA_CITA = "DATE(CONVERT_TZ(c.inicio, '+00:00', '-06:00'))";
 
 const router = Router();
 
-router.get('/', requerirSesion, async (req, res, next) => {
+router.get('/', requerirSesion, requerirRol(...ROLES_BARBERIA), async (req, res, next) => {
   try {
     const negocio = req.sesion.negocio_id;
     const vacio = {
