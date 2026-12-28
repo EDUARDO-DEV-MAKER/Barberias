@@ -16,7 +16,8 @@ export const pool = mysql.createPool({
   timezone: 'Z',
   dateStrings: ['DATE'],
   decimalNumbers: true,
-  allowPublicKeyRetrieval: true, // solo en tu computadora
+  // Solo para desarrollo local (MySQL 8 con autenticación caching_sha2). En producción va apagado.
+  allowPublicKeyRetrieval: process.env.NODE_ENV !== 'production',
 });
 
 export const consultar = async (sql, datos = []) => (await pool.query(sql, datos))[0];
