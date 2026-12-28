@@ -70,4 +70,17 @@ router.patch('/planes/:id/activo', ...soloAdmin, async (req, res, next) => {
   }
 });
 
+router.delete('/planes/:id', ...soloAdmin, async (req, res, next) => {
+  try {
+    const resultado = await planes.eliminarPlan(req.params.id);
+    if (resultado === 'no_existe') return res.status(404).json({ error: 'Plan no encontrado.' });
+    if (resultado === 'en_uso') {
+      return res.status(409).json({ error: 'Este plan lo usan barberías o tiene historial. Desactívalo en su lugar.' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;

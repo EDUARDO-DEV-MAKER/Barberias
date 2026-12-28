@@ -71,6 +71,19 @@ export default function Planes() {
     }
   }
 
+  async function eliminar(plan) {
+    if (!window.confirm(`¿Eliminar el plan "${plan.nombre}"? Esta acción no se puede deshacer.`)) return
+    setError('')
+    setAviso('')
+    try {
+      await api(`/api/admin/planes/${plan.id}`, { metodo: 'DELETE' })
+      setAviso('Plan eliminado.')
+      cargar()
+    } catch (err) {
+      setError(err.message)
+    }
+  }
+
   function editar(plan) {
     setAviso('')
     setError('')
@@ -158,9 +171,10 @@ export default function Planes() {
                   </td>
                   <td className="px-3 py-3 text-right">
                     <button onClick={() => editar(p)} className="mr-3 font-medium text-azul hover:underline">Editar</button>
-                    <button onClick={() => cambiarActivo(p)} className="font-medium text-rojo hover:underline">
+                    <button onClick={() => cambiarActivo(p)} className="mr-3 font-medium text-slate-600 hover:underline">
                       {p.activo ? 'Desactivar' : 'Activar'}
                     </button>
+                    <button onClick={() => eliminar(p)} className="font-medium text-rojo hover:underline">Eliminar</button>
                   </td>
                 </tr>
               ))}

@@ -29,3 +29,17 @@ export const cambiarActivoPlan = async (id, activo) => {
   const r = await consultar('UPDATE planes SET activo = ? WHERE id = ?', [activo ? 1 : 0, id]);
   return r.affectedRows > 0;
 };
+
+// Borra un plan solo si ninguna barbería lo usa. Si lo usa, devuelve 'en_uso'.
+export const eliminarPlan = async (id) => {
+  const [uso] = await consultar('SELECT COUNT(*) AS total FROM suscripciones WHERE plan_id = ?', [id]);
+  if (uso.total > 0) return 'en_uso';
+  try {
+    const r = await consultar('DELETE FROM planes WHERE id = ?', [id]);
+    return r.affectedRows > 0 ? 'ok' : 'no_existe';
+  } catch (err) {
+    // El plan quedó referenciado en el historial (suscripcion_eventos)
+    if (err.code === 'ER_ROW_IS_REFERENCED_2' || err.errno === 1451) return 'en_uso';
+    throw err;
+  }
+};
