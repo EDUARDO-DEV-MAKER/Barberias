@@ -9,7 +9,8 @@ const botonVariantes = cva(
     variants: {
       variante: {
         principal: 'bg-neutral-900 text-white shadow-sm hover:bg-neutral-800 focus-visible:ring-neutral-900',
-        dorado: 'bg-[#d4a574] text-neutral-900 shadow-sm hover:bg-[#c8955f] focus-visible:ring-[#d4a574]',
+        acento: 'bg-[#dc2626] text-white shadow-sm hover:bg-[#b91c1c] focus-visible:ring-[#dc2626]',
+        azul: 'bg-[#1d4ed8] text-white shadow-sm hover:bg-[#1e40af] focus-visible:ring-[#1d4ed8]',
         contorno: 'border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50 focus-visible:ring-neutral-400',
         fantasma: 'text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900',
         peligro: 'bg-red-600 text-white hover:bg-red-700 focus-visible:ring-red-600',

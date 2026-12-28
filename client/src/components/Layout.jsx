@@ -52,7 +52,7 @@ export default function Layout() {
   return (
     <SesionContext.Provider value={estado.sesion}>
       <div className="flex min-h-screen">
-        <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col overflow-hidden bg-[#2a2a2a] text-neutral-300">
+        <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col overflow-hidden bg-neutral-950 text-neutral-300">
           <Logo />
           <ScrollArea className="flex-1">
           <nav className="flex flex-col gap-1 px-3 pb-4">
@@ -67,7 +67,7 @@ export default function Layout() {
                     end={fin}
                     className={({ isActive }) =>
                       `mb-1 flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition ${
-                        isActive ? 'bg-[#d4a574] text-neutral-900 shadow' : 'hover:bg-white/10 hover:text-white'
+                        isActive ? 'bg-[#dc2626] text-white shadow' : 'hover:bg-white/10 hover:text-white'
                       }`
                     }
                   >
