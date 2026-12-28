@@ -100,7 +100,7 @@ const sucursalOpcional = z
 const esquemaMiembro = z
   .object({
     nombre: z.string().trim().min(2).max(120),
-    correo: z.string().trim().toLowerCase().email(),
+    correo: z.string().trim().toLowerCase().regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Revisa el correo.'),
     clave: z.string().min(10, 'La contraseña inicial debe tener al menos 10 caracteres.').max(200),
     rol: z.enum(['dueno', 'encargado', 'recepcion', 'barbero']),
     sucursal_id: sucursalOpcional,
@@ -215,7 +215,7 @@ const esquemaSucursal = z.object({ nombre: z.string().trim().min(2).max(80) });
 const esquemaEdicionMiembro = z
   .object({
     nombre: z.string().trim().min(2).max(120),
-    correo: z.string().trim().toLowerCase().email(),
+    correo: z.string().trim().toLowerCase().regex(/^[^\s@]+@[^\s@]+\.[^\s@]+$/, 'Revisa el correo.'),
     rol: z.enum(['dueno', 'encargado', 'recepcion', 'barbero']),
     sucursal_id: sucursalOpcional,
   })
