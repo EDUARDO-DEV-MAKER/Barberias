@@ -5,6 +5,7 @@ import { api } from '../api'
 import { marca } from '../config'
 import { SesionContext } from '../contexto/sesion'
 import { grupos, modulosPara } from '../modulos/registro'
+import { ScrollArea } from './ui/scroll-area'
 
 function Logo() {
   return (
@@ -51,21 +52,22 @@ export default function Layout() {
   return (
     <SesionContext.Provider value={estado.sesion}>
       <div className="flex min-h-screen">
-        <aside className="sticky top-0 flex h-screen w-60 shrink-0 flex-col overflow-hidden bg-marino-900 text-slate-300">
+        <aside className="sticky top-0 flex h-screen w-64 shrink-0 flex-col overflow-hidden bg-[#2a2a2a] text-neutral-300">
           <Logo />
-          <nav className="flex flex-1 flex-col gap-1 overflow-y-auto px-3 pb-4">
+          <ScrollArea className="flex-1">
+          <nav className="flex flex-col gap-1 px-3 pb-4">
             {Object.entries(grupos).map(([clave, titulo]) => (
               permitidos.some((m) => m.grupo === clave) && (
               <div key={clave} className="mt-4 first:mt-0">
-                <p className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-widest text-slate-400">{titulo}</p>
+                <p className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-widest text-neutral-500">{titulo}</p>
                 {permitidos.filter((m) => m.grupo === clave).map(({ ruta, texto, icono: Icono, fin }) => (
                   <NavLink
                     key={ruta}
                     to={ruta}
                     end={fin}
                     className={({ isActive }) =>
-                      `mb-1 flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
-                        isActive ? 'bg-rojo text-white shadow' : 'hover:bg-marino-800 hover:text-white'
+                      `mb-1 flex items-center gap-3 rounded-full px-4 py-2.5 text-sm font-medium transition ${
+                        isActive ? 'bg-[#d4a574] text-neutral-900 shadow' : 'hover:bg-white/10 hover:text-white'
                       }`
                     }
                   >
@@ -77,6 +79,7 @@ export default function Layout() {
               )
             ))}
           </nav>
+          </ScrollArea>
           <p className="shrink-0 px-6 pb-6 pt-4 text-sm font-semibold italic text-white">{marca.eslogan}</p>
         </aside>
 
