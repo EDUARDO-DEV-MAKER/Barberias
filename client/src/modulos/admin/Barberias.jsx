@@ -110,7 +110,7 @@ function Detalle({ barberia, alCambiar, setError, setAviso }) {
                 {editUsuario?.usuario_id === u.usuario_id ? (
                   <>
                     <input className={`${claseInput} min-w-[10rem] flex-1`} value={editUsuario.nombre} onChange={(e) => setEditUsuario({ ...editUsuario, nombre: e.target.value })} />
-                    <input type="email" className={`${claseInput} min-w-[12rem] flex-1`} value={editUsuario.correo} onChange={(e) => setEditUsuario({ ...editUsuario, correo: e.target.value })} />
+                    <input type="text" inputMode="email" className={`${claseInput} min-w-[12rem] flex-1`} value={editUsuario.correo} onChange={(e) => setEditUsuario({ ...editUsuario, correo: e.target.value })} />
                     <select className={claseInput} value={editUsuario.rol} onChange={(e) => setEditUsuario({ ...editUsuario, rol: e.target.value })}>
                       {ROLES.map((r) => <option key={r.valor} value={r.valor}>{r.texto}</option>)}
                     </select>
@@ -138,7 +138,7 @@ function Detalle({ barberia, alCambiar, setError, setAviso }) {
         )}
         <form onSubmit={agregarUsuario} className="grid gap-3 sm:grid-cols-2">
           <input required placeholder="Nombre" className={claseInput} value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} />
-          <input required type="email" placeholder="Correo" className={claseInput} value={nuevo.correo} onChange={(e) => setNuevo({ ...nuevo, correo: e.target.value })} />
+          <input required type="text" inputMode="email" placeholder="Correo" className={claseInput} value={nuevo.correo} onChange={(e) => setNuevo({ ...nuevo, correo: e.target.value })} />
           <input required minLength={10} placeholder="Contraseña inicial (10+)" className={claseInput} value={nuevo.clave} onChange={(e) => setNuevo({ ...nuevo, clave: e.target.value })} />
           <select className={claseInput} value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value })}>
             {ROLES.map((r) => <option key={r.valor} value={r.valor}>{r.texto}</option>)}

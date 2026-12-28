@@ -58,7 +58,7 @@ export default function Login() {
             <Mail size={18} className="text-slate-400" />
             <input
               id="correo"
-              type="email"
+              type="text" inputMode="email"
               required
               autoComplete="username"
               value={correo}

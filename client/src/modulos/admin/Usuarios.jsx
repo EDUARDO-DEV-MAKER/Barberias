@@ -44,7 +44,7 @@ export default function Usuarios() {
             <input required className={claseInput} value={nuevo.nombre} onChange={(e) => setNuevo({ ...nuevo, nombre: e.target.value })} />
           </Campo>
           <Campo etiqueta="Correo">
-            <input type="email" required className={claseInput} value={nuevo.correo} onChange={(e) => setNuevo({ ...nuevo, correo: e.target.value })} />
+            <input type="text" inputMode="email" required className={claseInput} value={nuevo.correo} onChange={(e) => setNuevo({ ...nuevo, correo: e.target.value })} />
           </Campo>
           <Campo etiqueta="Rol">
             <select className={claseInput} value={nuevo.rol} onChange={(e) => setNuevo({ ...nuevo, rol: e.target.value })}>
