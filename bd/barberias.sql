@@ -859,7 +859,7 @@ SELECT x.*, x.fondo_inicial + x.efectivo_cobrado - x.gastos AS efectivo_esperado
                   JOIN venta_pagos vp ON vp.venta_id = v.id
                  WHERE v.caja_id = c.id AND NOT v.cancelada AND vp.metodo = 'efectivo') AS efectivo_cobrado,
                (SELECT COALESCE(SUM(g.monto), 0) FROM gastos g WHERE g.caja_id = c.id) AS gastos
-          FROM cajas c) X;
+          FROM cajas c) x;
 
 CREATE VIEW v_comisiones AS
 SELECT x.*, x.ganado - x.pagado AS pendiente
@@ -867,7 +867,7 @@ SELECT x.*, x.ganado - x.pagado AS pendiente
                (SELECT COALESCE(SUM(d.comision), 0) FROM venta_detalle d JOIN ventas v ON v.id = d.venta_id
                  WHERE d.barbero_id = b.id AND NOT v.cancelada) AS ganado,
                (SELECT COALESCE(SUM(pc.monto), 0) FROM pagos_comision pc WHERE pc.barbero_id = b.id) AS pagado
-          FROM barberos b) X;
+          FROM barberos b) x;
 
 -- Conectado = con actividad en los ultimos 5 minutos
 CREATE VIEW v_usuarios_conectados AS
