@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Aviso, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
 import { marca } from '../../config'
-import { negocio as inicial } from '../../data/modulos'
+import { negocio as inicial } from '../../data/catalogos'
 
 export default function Configuracion() {
   const [datos, setDatos] = useState(inicial)

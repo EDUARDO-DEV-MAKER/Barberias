@@ -1,22 +1,36 @@
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react'
-import { useState } from 'react'
-import { Navigate, useNavigate } from 'react-router'
+import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router'
+import { api } from '../api'
 import { marca } from '../config'
-import { haySesion, iniciarSesion } from '../sesion'
 
 export default function Login() {
   const navegar = useNavigate()
   const [correo, setCorreo] = useState('')
   const [clave, setClave] = useState('')
   const [verClave, setVerClave] = useState(false)
+  const [error, setError] = useState('')
+  const [enviando, setEnviando] = useState(false)
 
-  if (haySesion()) return <Navigate to="/" replace />
+  // Si ya hay una sesión válida, no hace falta volver a entrar
+  useEffect(() => {
+    api('/api/auth/sesion')
+      .then(() => navegar('/', { replace: true }))
+      .catch(() => {})
+  }, [navegar])
 
-  function entrar(e) {
+  async function entrar(e) {
     e.preventDefault()
-    // Demostración: cualquier correo y contraseña entran. La validación real va en el servidor.
-    iniciarSesion()
-    navegar('/', { replace: true })
+    setError('')
+    setEnviando(true)
+    try {
+      await api('/api/auth/login', { metodo: 'POST', cuerpo: { correo, clave } })
+      navegar('/', { replace: true })
+    } catch (err) {
+      setError(err.status ? err.message : 'No hay conexión con el servidor. Inténtalo de nuevo.')
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
@@ -46,6 +60,7 @@ export default function Login() {
               id="correo"
               type="email"
               required
+              autoComplete="username"
               value={correo}
               onChange={(e) => setCorreo(e.target.value)}
               placeholder="tu@correo.com"
@@ -60,6 +75,7 @@ export default function Login() {
               id="clave"
               type={verClave ? 'text' : 'password'}
               required
+              autoComplete="current-password"
               value={clave}
               onChange={(e) => setClave(e.target.value)}
               placeholder="••••••••"
@@ -71,16 +87,19 @@ export default function Login() {
           </div>
 
           <div className="mt-4 flex items-center justify-between text-sm">
-            <label className="flex items-center gap-2 text-slate-600">
-              <input type="checkbox" className="accent-rojo" /> Recordarme
-            </label>
+            <span />
             <a href="#" className="font-medium text-rojo hover:underline">¿Olvidaste tu contraseña?</a>
           </div>
 
-          <button type="submit" className="mt-6 w-full rounded-lg bg-neutral-950 py-3 font-semibold text-white shadow hover:bg-neutral-800">
-            Entrar
+          {error && <p role="alert" className="mt-4 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700 ring-1 ring-red-200">{error}</p>}
+
+          <button
+            type="submit"
+            disabled={enviando}
+            className="mt-6 w-full rounded-lg bg-neutral-950 py-3 font-semibold text-white shadow hover:bg-neutral-800 disabled:opacity-60"
+          >
+            {enviando ? 'Entrando…' : 'Entrar'}
           </button>
-          <p className="mt-6 text-center text-xs text-slate-400">Demostración: cualquier dato entra.</p>
         </form>
       </section>
     </div>

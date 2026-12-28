@@ -2,12 +2,12 @@
 import { useState } from 'react'
 import { Badge, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
 import { pesos } from '../../formato'
-import { clientesBarberia as inicial } from '../../data/modulos'
+import { clientesBarberia as inicial } from '../../data/catalogos'
 
 export default function Clientes() {
   const [clientes, setClientes] = useState(inicial)
-  const [id, setId] = useState(inicial[0].id)
-  const cliente = clientes.find((c) => c.id === id)
+  const [id, setId] = useState(null)
+  const cliente = clientes.find((c) => c.id === id) ?? { nombre: '', telefono: '', visitas: 0, aceptaMensajes: false, notas: '' }
 
   return (
     <div className="space-y-6">

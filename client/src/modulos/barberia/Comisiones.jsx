@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Aviso, Boton, Encabezado, Tarjeta } from '../../components/ui'
 import { pesos } from '../../formato'
-import { barberos, cajaInicial, pagosComision as inicial } from '../../data/modulos'
+import { barberos, cajaInicial, pagosComision as inicial } from '../../data/catalogos'
 
 export default function Comisiones() {
   const [pagos, setPagos] = useState(inicial)
@@ -16,7 +16,7 @@ export default function Comisiones() {
 
   function pagar(f) {
     if (f.pendiente <= 0) return
-    setPagos([...pagos, { barberoId: f.id, monto: Math.round(f.pendiente), fecha: '2026-01-27' }])
+    setPagos([...pagos, { barberoId: f.id, monto: Math.round(f.pendiente), fecha: new Date().toISOString().slice(0, 10) }])
     setAviso(`Pago de comisión registrado para ${f.nombre}.`)
   }
 

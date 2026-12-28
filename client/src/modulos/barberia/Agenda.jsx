@@ -1,7 +1,7 @@
 // Funciones del Excel: B02 Calendario por barbero, B03 Agendar, mover y cancelar, B04 Estados de la cita
 import { useState } from 'react'
 import { Aviso, Badge, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
-import { barberos, citasDelDia, servicios } from '../../data/modulos'
+import { barberos, citasDelDia, servicios } from '../../data/catalogos'
 
 const HORAS = ['09:00', '09:30', '10:00', '10:30', '11:00', '11:30', '12:00', '12:30', '13:00', '13:30', '14:00', '14:30', '15:00', '15:30', '16:00', '16:30', '17:00', '17:30']
 const ESTADOS = ['pendiente', 'confirmada', 'en_servicio', 'terminada', 'cancelada', 'no_asistio']
@@ -10,7 +10,7 @@ const etiquetaEstado = { pendiente: 'Pendiente', confirmada: 'Confirmada', en_se
 
 export default function Agenda() {
   const [citas, setCitas] = useState(citasDelDia)
-  const [nueva, setNueva] = useState({ hora: '11:00', barbero: barberos[0].nombre, cliente: '', servicio: servicios[0].nombre })
+  const [nueva, setNueva] = useState({ hora: '11:00', barbero: barberos[0]?.nombre ?? '', cliente: '', servicio: servicios[0]?.nombre ?? '' })
   const [aviso, setAviso] = useState({ tono: 'verde', texto: '' })
 
   function agendar(e) {

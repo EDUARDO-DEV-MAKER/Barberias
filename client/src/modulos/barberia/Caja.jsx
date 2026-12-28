@@ -2,11 +2,11 @@
 import { useState } from 'react'
 import { Aviso, Badge, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
 import { pesos } from '../../formato'
-import { cajaInicial, servicios } from '../../data/modulos'
+import { cajaInicial, servicios } from '../../data/catalogos'
 
 export default function Caja() {
   const [caja, setCaja] = useState(cajaInicial)
-  const [venta, setVenta] = useState({ concepto: servicios[0].nombre, metodo: 'efectivo', monto: servicios[0].precio, propina: 0 })
+  const [venta, setVenta] = useState({ concepto: servicios[0]?.nombre ?? '', metodo: 'efectivo', monto: servicios[0]?.precio ?? 0, propina: 0 })
   const [gasto, setGasto] = useState({ concepto: '', monto: 0 })
   const [contado, setContado] = useState('')
   const [aviso, setAviso] = useState('')

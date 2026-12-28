@@ -1,6 +1,6 @@
 // Función del Excel: A05 Catálogo de planes
 import { Encabezado, Tarjeta, claseInput, Campo, Boton, Aviso } from '../../components/ui'
-import { planesCatalogo as inicial } from '../../data/modulos'
+import { planesCatalogo as inicial } from '../../data/catalogos'
 import { useState } from 'react'
 
 export default function Planes() {

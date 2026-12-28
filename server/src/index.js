@@ -3,6 +3,8 @@ import express from 'express';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import { consultar } from './db.js';
+import authRutas from './rutas/auth.js';
+import inicioRutas from './rutas/inicio.js';
 
 // ORIGENES: lista separada por comas de los sitios que pueden llamar a la API.
 // Si no se define, se usa el puerto por defecto de Vite para desarrollo.
@@ -12,15 +14,19 @@ const origenes = (process.env.ORIGENES ?? 'http://localhost:5173')
   .filter(Boolean);
 
 const app = express();
+app.set('trust proxy', 1);
 app.use(morgan(process.env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 app.use(helmet());
-app.use(cors({ origin: origenes }));
-app.use(express.json());
+app.use(cors({ origin: origenes, credentials: true }));
+app.use(express.json({ limit: '100kb' }));
 
 app.get('/salud', async (req, res) => {
   const planes = await consultar('SELECT nombre, precio_mensual FROM planes');
   res.json({ ok: true, planes });
 });
+
+app.use('/api/auth', authRutas);
+app.use('/api/inicio', inicioRutas);
 
 app.use((err, req, res, next) => {
   console.error(err);

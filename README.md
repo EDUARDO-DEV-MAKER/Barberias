@@ -42,6 +42,17 @@ npm start
 
 Al arrancar, la consola confirma si la conexión a MySQL funcionó. Prueba la API en `http://localhost:3000/salud`.
 
+## 2.1 Crear la primera cuenta
+
+La API no tiene registro público. Crea la barbería y su dueño con el script (desde la carpeta `server`):
+
+```bash
+node scripts/crear-negocio.js --correo dueno@ejemplo.com --clave "una-clave-de-10-o-mas" \
+     --nombre "Tu Nombre" --negocio "Tres Lobos" --slug tres-lobos --plan Plus
+```
+
+La contraseña se guarda solo como hash (scrypt).
+
 ## 3. Cliente
 
 ```bash

@@ -2,16 +2,16 @@
 import { useState } from 'react'
 import { Aviso, Badge, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
 import { pesos } from '../../formato'
-import { barberias } from '../../data/modulos'
+import { barberias } from '../../data/catalogos'
 
-const HOY = new Date('2026-01-27')
+const HOY = new Date()
 const diasPara = (fecha) => Math.round((new Date(fecha) - HOY) / 86400000)
 
 export default function Mensualidades() {
   const [lista, setLista] = useState(barberias)
   const [gracia, setGracia] = useState(5)
   const [avisarAntes, setAvisarAntes] = useState(7)
-  const [pago, setPago] = useState({ barberiaId: barberias[0].id, monto: 299, meses: 1, metodo: 'transferencia' })
+  const [pago, setPago] = useState({ barberiaId: '', monto: '', meses: 1, metodo: 'transferencia' })
   const [aviso, setAviso] = useState('')
 
   const porVencer = lista.filter((b) => {

@@ -1,19 +1,17 @@
 // Función del Excel: A24 Ingresos del mes
 import { Encabezado, Tarjeta } from '../../components/ui'
 import { pesos } from '../../formato'
-import { barberias } from '../../data/modulos'
+
+// Las cifras llegan de la API cuando exista el endpoint de ingresos; sin datos, se ven en cero.
+const cobrado = 0
+const pendiente = 0
+const esperado = 0
 
 export default function Tablero() {
-  const cobrado = 1097 // Pagos registrados en el mes (ejemplo)
-  const pendiente = barberias
-    .filter((b) => new Date(b.vigenteHasta) <= new Date('2026-02-27'))
-    .reduce((suma, b) => suma + b.mensualidad, 0)
-  const esperado = barberias.reduce((suma, b) => suma + b.mensualidad, 0)
-
   const tarjetas = [
     { titulo: 'Cobrado este mes', valor: pesos(cobrado), nota: 'Pagos registrados' },
     { titulo: 'Pendiente de cobro', valor: pesos(pendiente), nota: 'Por vencer o vencidas' },
-    { titulo: 'Esperado si todos pagan', valor: pesos(esperado), nota: `${barberias.length} barberías` },
+    { titulo: 'Esperado si todos pagan', valor: pesos(esperado), nota: 'Suma de mensualidades' },
   ]
 
   return (

@@ -2,11 +2,11 @@
 import { Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Aviso, Badge, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
-import { barberias as inicial } from '../../data/modulos'
+import { barberias as inicial } from '../../data/catalogos'
 
 const estadoDe = (b) => {
   if (b.suspendida) return { texto: 'Suspendida', tono: 'rojo' }
-  const dias = Math.round((new Date(b.vigenteHasta) - new Date('2026-01-27')) / 86400000)
+  const dias = Math.round((new Date(b.vigenteHasta) - new Date()) / 86400000)
   if (dias > 7) return { texto: 'Al corriente', tono: 'verde' }
   if (dias >= 0) return { texto: 'Por vencer', tono: 'amarillo' }
   if (dias >= -5) return { texto: 'En gracia', tono: 'amarillo' }
@@ -29,7 +29,7 @@ export default function Barberias() {
     const mensualidad = nueva.plan === 'Plus' ? 499 : 299
     setLista([
       ...lista,
-      { id: Date.now(), ...nueva, vigenteHasta: '2026-02-27', mensualidad, suspendida: false, alta: '2026-01-27' },
+      { id: Date.now(), ...nueva, vigenteHasta: new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10), mensualidad, suspendida: false, alta: new Date().toISOString().slice(0, 10) },
     ])
     setNueva({ nombre: '', dueno: '', telefono: '', plan: 'Básico' })
     setAviso('Barbería dada de alta con 30 días de vigencia.')

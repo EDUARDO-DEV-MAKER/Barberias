@@ -2,7 +2,7 @@
 import { useState } from 'react'
 import { Badge, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
 import { pesos } from '../../formato'
-import { servicios as inicial } from '../../data/modulos'
+import { servicios as inicial } from '../../data/catalogos'
 
 export default function Servicios() {
   const [lista, setLista] = useState(inicial)

@@ -2,7 +2,7 @@
 import { KeyRound, Lock, LockOpen, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Aviso, Badge, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
-import { usuariosPlataforma as inicial } from '../../data/modulos'
+import { usuariosPlataforma as inicial } from '../../data/catalogos'
 
 const permisos = [
   ['Barberías y planes', 'Todo', 'Sin acceso', 'Sin acceso', 'Sin acceso'],
@@ -14,7 +14,7 @@ const permisos = [
 
 export default function Usuarios() {
   const [usuarios, setUsuarios] = useState(inicial)
-  const [nuevo, setNuevo] = useState({ nombre: '', correo: '', rol: 'Dueño', barberia: 'Barbería Ejemplo 1' })
+  const [nuevo, setNuevo] = useState({ nombre: '', correo: '', rol: 'Dueño', barberia: '' })
   const [aviso, setAviso] = useState('')
 
   function alta(e) {
@@ -53,12 +53,8 @@ export default function Usuarios() {
               <option>Barbero</option>
             </select>
           </Campo>
-          <Campo etiqueta="Barbería">
-            <select className={claseInput} value={nuevo.barberia} onChange={(e) => setNuevo({ ...nuevo, barberia: e.target.value })}>
-              <option>Barbería Ejemplo 1</option>
-              <option>Barbería Ejemplo 2</option>
-              <option>Barbería Ejemplo 3</option>
-            </select>
+          <Campo etiqueta="Barbería (link de reservas)">
+            <input className={claseInput} value={nuevo.barberia} onChange={(e) => setNuevo({ ...nuevo, barberia: e.target.value })} />
           </Campo>
           <Boton type="submit"><Plus size={16} /> Crear usuario</Boton>
         </form>

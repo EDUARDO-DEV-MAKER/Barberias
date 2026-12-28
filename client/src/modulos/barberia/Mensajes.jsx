@@ -1,7 +1,7 @@
 // Función del Excel: B32 Recordatorio con un botón (abre WhatsApp con el texto listo; no envía nada solo)
 import { useState } from 'react'
 import { Badge, Boton, Encabezado, Tarjeta } from '../../components/ui'
-import { mensajesPendientes as inicial } from '../../data/modulos'
+import { mensajesPendientes as inicial } from '../../data/catalogos'
 
 export default function Mensajes() {
   const [mensajes, setMensajes] = useState(inicial)

@@ -1,7 +1,7 @@
 // Función del Excel: B05 Clientes sin cita
 import { useState } from 'react'
 import { Badge, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
-import { filaInicial, servicios } from '../../data/modulos'
+import { filaInicial, servicios } from '../../data/catalogos'
 
 const etiqueta = { esperando: 'Esperando', en_servicio: 'En servicio', atendido: 'Atendido', se_fue: 'Se fue' }
 const tono = { esperando: 'amarillo', en_servicio: 'azul', atendido: 'verde', se_fue: 'gris' }
@@ -9,7 +9,7 @@ const tono = { esperando: 'amarillo', en_servicio: 'azul', atendido: 'verde', se
 export default function Fila() {
   const [fila, setFila] = useState(filaInicial)
   const [nombre, setNombre] = useState('')
-  const [servicio, setServicio] = useState(servicios[0].nombre)
+  const [servicio, setServicio] = useState(servicios[0]?.nombre ?? '')
 
   function llegar(e) {
     e.preventDefault()

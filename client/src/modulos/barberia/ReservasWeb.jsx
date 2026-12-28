@@ -1,13 +1,13 @@
 // Funciones del Excel: B07 Página propia con link y QR, B08 Elegir servicio, barbero y hora
 import { useState } from 'react'
 import { Aviso, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
-import { barberos, negocio, servicios } from '../../data/modulos'
+import { barberos, negocio, servicios } from '../../data/catalogos'
 
 const HORAS = ['09:00', '10:00', '11:00', '12:00', '13:00', '16:00', '17:00']
 
 export default function ReservasWeb() {
   const [reservadas, setReservadas] = useState([{ barbero: 'Diego Martín', hora: '10:00' }])
-  const [reserva, setReserva] = useState({ servicio: servicios[0].nombre, barbero: barberos[0].nombre, hora: '' })
+  const [reserva, setReserva] = useState({ servicio: servicios[0]?.nombre ?? '', barbero: barberos[0]?.nombre ?? '', hora: '' })
   const [aviso, setAviso] = useState('')
   const libres = HORAS.filter((h) => !reservadas.some((r) => r.barbero === reserva.barbero && r.hora === h))
   const link = `${window.location.origin}/reservas/${negocio.slug}`

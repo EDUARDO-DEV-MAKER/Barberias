@@ -1,10 +1,10 @@
 import { Bell, ChevronDown, LogOut, Search } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Outlet, useNavigate } from 'react-router'
-import { grupos, modulos } from '../modulos/registro'
+import { api } from '../api'
 import { marca } from '../config'
-import { usuario } from '../data/mock'
-import { haySesion, cerrarSesion } from '../sesion'
-
+import { SesionContext } from '../contexto/sesion'
+import { grupos, modulos } from '../modulos/registro'
 
 function Logo() {
   return (
@@ -20,77 +20,93 @@ function Logo() {
   )
 }
 
+const iniciales = (nombre = '') =>
+  nombre.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('') || '?'
+
 export default function Layout() {
   const navegar = useNavigate()
+  const [estado, setEstado] = useState({ cargando: true, sesion: null })
 
-  if (!haySesion()) return <Navigate to="/login" replace />
+  useEffect(() => {
+    api('/api/auth/sesion')
+      .then((sesion) => setEstado({ cargando: false, sesion }))
+      .catch(() => setEstado({ cargando: false, sesion: null }))
+  }, [])
 
-  function salir() {
-    cerrarSesion()
+  if (estado.cargando) {
+    return <div className="flex min-h-screen items-center justify-center text-base-content/50">Cargando…</div>
+  }
+  if (!estado.sesion) return <Navigate to="/login" replace />
+
+  const { usuario, negocio } = estado.sesion
+
+  async function salir() {
+    await api('/api/auth/salir', { metodo: 'POST' }).catch(() => {})
     navegar('/login', { replace: true })
   }
 
   return (
-    <div className="flex min-h-screen">
-      <aside className="flex w-60 shrink-0 flex-col bg-marino-900 text-slate-300">
-        <Logo />
-        <nav className="flex flex-1 flex-col gap-1 px-3">
-          {Object.entries(grupos).map(([clave, titulo]) => (
-            <div key={clave} className="mt-4 first:mt-0">
-              <p className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-widest text-slate-400">{titulo}</p>
-              {modulos.filter((m) => m.grupo === clave).map(({ ruta, texto, icono: Icono, fin }) => (
-                <NavLink
-                  key={ruta}
-                  to={ruta}
-                  end={fin}
-                  className={({ isActive }) =>
-                    `mb-1 flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
-                      isActive ? 'bg-rojo text-white shadow' : 'hover:bg-marino-800 hover:text-white'
-                    }`
-                  }
-                >
-                  <Icono size={18} />
-                  {texto}
-                </NavLink>
-              ))}
-            </div>
-          ))}
-        </nav>
-        <p className="px-6 pb-6 pt-8 text-sm font-semibold italic text-white">{marca.eslogan}</p>
-      </aside>
+    <SesionContext.Provider value={estado.sesion}>
+      <div className="flex min-h-screen">
+        <aside className="flex w-60 shrink-0 flex-col bg-marino-900 text-slate-300">
+          <Logo />
+          <nav className="flex flex-1 flex-col gap-1 px-3">
+            {Object.entries(grupos).map(([clave, titulo]) => (
+              <div key={clave} className="mt-4 first:mt-0">
+                <p className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-widest text-slate-400">{titulo}</p>
+                {modulos.filter((m) => m.grupo === clave).map(({ ruta, texto, icono: Icono, fin }) => (
+                  <NavLink
+                    key={ruta}
+                    to={ruta}
+                    end={fin}
+                    className={({ isActive }) =>
+                      `mb-1 flex items-center gap-3 rounded-lg px-4 py-2.5 text-sm font-medium transition ${
+                        isActive ? 'bg-rojo text-white shadow' : 'hover:bg-marino-800 hover:text-white'
+                      }`
+                    }
+                  >
+                    <Icono size={18} />
+                    {texto}
+                  </NavLink>
+                ))}
+              </div>
+            ))}
+          </nav>
+          <p className="px-6 pb-6 pt-8 text-sm font-semibold italic text-white">{marca.eslogan}</p>
+        </aside>
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-6 py-3">
-          <div className="flex w-full max-w-md items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-400">
-            <Search size={16} />
-            <span className="flex-1">Buscar clientes, reservas o servicios...</span>
-            <kbd className="rounded border border-slate-300 bg-white px-1.5 text-xs">⌘ K</kbd>
-          </div>
-          <div className="ml-auto flex items-center gap-5">
-            <button className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100" aria-label="Notificaciones">
-              <Bell size={20} />
-              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rojo px-1 text-[10px] font-bold text-white">3</span>
-            </button>
-            <div className="flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-marino-900 text-sm font-semibold text-white">
-                {usuario.iniciales}
-              </div>
-              <div className="leading-tight">
-                <p className="text-sm font-semibold text-slate-900">{usuario.nombre}</p>
-                <p className="text-xs text-slate-500">{usuario.rol}</p>
-              </div>
-              <button onClick={salir} className="ml-1 rounded p-1 text-slate-500 hover:bg-slate-100" aria-label="Cerrar sesión" title="Cerrar sesión">
-                <LogOut size={16} />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-6 py-3">
+            <div className="flex w-full max-w-md items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-400">
+              <Search size={16} />
+              <span className="flex-1">Buscar clientes, reservas o servicios...</span>
+              <kbd className="rounded border border-slate-300 bg-white px-1.5 text-xs">⌘ K</kbd>
+            </div>
+            <div className="ml-auto flex items-center gap-5">
+              <button className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100" aria-label="Notificaciones">
+                <Bell size={20} />
               </button>
-              <ChevronDown size={16} className="text-slate-400" />
+              <div className="flex items-center gap-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-marino-900 text-sm font-semibold text-white">
+                  {iniciales(usuario.nombre)}
+                </div>
+                <div className="leading-tight">
+                  <p className="text-sm font-semibold text-slate-900">{usuario.nombre}</p>
+                  <p className="text-xs text-slate-500">{usuario.rol ?? negocio?.nombre ?? ''}</p>
+                </div>
+                <button onClick={salir} className="ml-1 rounded p-1 text-slate-500 hover:bg-slate-100" aria-label="Cerrar sesión" title="Cerrar sesión">
+                  <LogOut size={16} />
+                </button>
+                <ChevronDown size={16} className="text-slate-400" />
+              </div>
             </div>
-          </div>
-        </header>
+          </header>
 
-        <main className="flex-1 p-6">
-          <Outlet />
-        </main>
+          <main className="flex-1 p-6">
+            <Outlet />
+          </main>
+        </div>
       </div>
-    </div>
+    </SesionContext.Provider>
   )
 }

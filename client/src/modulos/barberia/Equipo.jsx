@@ -1,7 +1,7 @@
 // Funciones del Excel: B16 Alta de barberos, B17 Horarios y descansos
 import { useState } from 'react'
 import { Badge, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
-import { barberos as inicial } from '../../data/modulos'
+import { barberos as inicial } from '../../data/catalogos'
 
 export default function Equipo() {
   const [lista, setLista] = useState(inicial)

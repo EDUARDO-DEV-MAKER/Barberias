@@ -1,7 +1,7 @@
 // Funciones del Excel: A27 Respaldos, A28 Aviso de privacidad
 import { useState } from 'react'
 import { Aviso, Badge, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
-import { avisoPrivacidad, respaldos } from '../../data/modulos'
+import { avisoPrivacidad, respaldos } from '../../data/catalogos'
 
 export default function Seguridad() {
   const [texto, setTexto] = useState(avisoPrivacidad.texto)
@@ -9,7 +9,7 @@ export default function Seguridad() {
   const [aviso, setAviso] = useState('')
 
   function publicar() {
-    const nueva = (parseFloat(version) + 0.1).toFixed(1)
+    const nueva = ((parseFloat(version) || 0) + 0.1).toFixed(1)
     setVersion(nueva)
     setAviso(`Aviso publicado como versión ${nueva}. Cada negocio deberá aceptarlo de nuevo.`)
   }
@@ -42,7 +42,6 @@ export default function Seguridad() {
               ))}
             </tbody>
           </table>
-          <p className="mt-4 text-xs text-slate-500">Recuperación de prueba: última ejecutada el 20 de enero de 2026, sin errores.</p>
         </Tarjeta>
 
         <Tarjeta>

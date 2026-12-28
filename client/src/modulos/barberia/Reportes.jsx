@@ -1,11 +1,11 @@
 // Función del Excel: B36 Ventas (por día)
 import { Encabezado, Tarjeta } from '../../components/ui'
 import { pesos } from '../../formato'
-import { ventasPorDia } from '../../data/modulos'
+import { ventasPorDia } from '../../data/catalogos'
 
 export default function Reportes() {
   const total = ventasPorDia.reduce((s, d) => s + d.ventas, 0)
-  const maximo = Math.max(...ventasPorDia.map((d) => d.ventas))
+  const maximo = Math.max(1, ...ventasPorDia.map((d) => d.ventas))
   return (
     <div className="space-y-6">
       <Encabezado titulo="Reportes de ventas" descripcion={`Ventas de la última semana: ${pesos(total)}.`} />
