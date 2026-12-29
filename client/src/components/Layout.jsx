@@ -122,7 +122,7 @@ export default function Layout() {
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center gap-4 border-b border-slate-200 bg-white px-6 py-3">
+          <header className="sticky top-0 z-30 flex items-center gap-4 border-b border-slate-200 bg-white/95 px-6 py-3 backdrop-blur">
             <button
               onClick={() => setContraida((v) => !v)}
               className="cursor-pointer rounded-full p-2 text-slate-600 hover:bg-slate-100"
