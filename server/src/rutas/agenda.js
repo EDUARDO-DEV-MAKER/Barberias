@@ -22,7 +22,7 @@ router.get('/opciones', requerirSesion, requerirPermiso('agenda', 'ver'), async 
   try {
     const negocio = negocioDe(req, res);
     if (!negocio) return;
-    res.json(await agenda.opcionesNuevaCita(negocio));
+    res.json(await agenda.opcionesNuevaCita(negocio, req.sesion.rol === 'dueno' ? null : req.sesion.sucursal_id));
   } catch (err) {
     next(err);
   }

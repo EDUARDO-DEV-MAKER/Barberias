@@ -25,7 +25,7 @@ const aMinutos = (hora) => {
 const aHora = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
 // Datos para llenar el formulario: barberos (con sus sucursales y servicios), servicios, clientes y reglas
-export async function opcionesNuevaCita(negocio) {
+export async function opcionesNuevaCita(negocio, sucursalMiembro = null) {
   const [filasBarberos, servicios, clientes, sucursales, [reglas], asignaciones] = await Promise.all([
     consultar(
       `SELECT b.id, b.nombre, bs.sucursal_id
@@ -36,7 +36,10 @@ export async function opcionesNuevaCita(negocio) {
     ),
     consultar('SELECT id, nombre, precio, duracion_min FROM servicios WHERE negocio_id = ? ORDER BY nombre', [negocio]),
     consultar('SELECT id, nombre, telefono FROM clientes WHERE negocio_id = ? ORDER BY nombre LIMIT 500', [negocio]),
-    consultar('SELECT id, nombre FROM sucursales WHERE negocio_id = ? ORDER BY nombre', [negocio]),
+    consultar(
+      'SELECT id, nombre FROM sucursales WHERE negocio_id = ? AND (? IS NULL OR id = ?) ORDER BY nombre',
+      [negocio, sucursalMiembro, sucursalMiembro],
+    ),
     consultar('SELECT intervalo_min, anticipacion_min, dias_adelante FROM reglas_citas WHERE negocio_id = ?', [negocio]),
     consultar('SELECT barbero_id, servicio_id FROM barbero_servicios WHERE negocio_id = ?', [negocio]),
   ]);

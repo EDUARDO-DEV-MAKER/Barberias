@@ -7,6 +7,8 @@ import authRutas from './rutas/auth.js';
 import inicioRutas from './rutas/inicio.js';
 import adminRutas from './rutas/admin.js';
 import agendaRutas from './rutas/agenda.js';
+import serviciosRutas from './rutas/servicios.js';
+import equipoRutas from './rutas/equipo.js';
 
 // ORIGENES: lista separada por comas de los sitios que pueden llamar a la API.
 // Si no se define, se usa el puerto por defecto de Vite para desarrollo.
@@ -31,6 +33,8 @@ app.use('/api/auth', authRutas);
 app.use('/api/inicio', inicioRutas);
 app.use('/api/admin', adminRutas);
 app.use('/api/agenda', agendaRutas);
+app.use('/api/servicios', serviciosRutas);
+app.use('/api/equipo', equipoRutas);
 
 app.use((err, req, res, next) => {
   console.error(err);

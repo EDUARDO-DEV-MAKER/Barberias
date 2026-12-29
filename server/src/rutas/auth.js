@@ -43,7 +43,7 @@ export async function requerirSesion(req, res, next) {
 
     const [sesion] = await consultar(
       `SELECT s.id, s.negocio_id, u.id AS usuario_id, u.nombre, u.correo, u.activo,
-              u.es_admin_plataforma, m.rol, n.nombre AS negocio
+              u.es_admin_plataforma, m.rol, m.sucursal_id, n.nombre AS negocio
          FROM sesiones s
          JOIN usuarios u ON u.id = s.usuario_id
          LEFT JOIN miembros m ON m.negocio_id = s.negocio_id AND m.usuario_id = s.usuario_id
@@ -127,6 +127,37 @@ router.post('/login', limiteLogin, async (req, res, next) => {
 
 router.get('/sesion', requerirSesion, (req, res) => {
   res.json(respuestaSesion(req.sesion));
+});
+
+// Barberías a las que pertenece la cuenta (para cambiar de una a otra)
+router.get('/barberias', requerirSesion, async (req, res, next) => {
+  try {
+    const lista = await consultar(
+      `SELECT n.id, n.nombre, m.rol FROM miembros m JOIN negocios n ON n.id = m.negocio_id
+        WHERE m.usuario_id = ? ORDER BY n.nombre`,
+      [req.sesion.usuario_id],
+    );
+    res.json(lista);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Cambia la barbería activa de la sesión, solo si la cuenta pertenece a ella
+router.post('/barberia', requerirSesion, async (req, res, next) => {
+  try {
+    const id = Number(req.body?.negocio_id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Barbería inválida.' });
+    const [miembro] = await consultar(
+      'SELECT negocio_id FROM miembros WHERE usuario_id = ? AND negocio_id = ?',
+      [req.sesion.usuario_id, id],
+    );
+    if (!miembro) return res.status(403).json({ error: 'Tu cuenta no pertenece a esa barbería.' });
+    await consultar('UPDATE sesiones SET negocio_id = ? WHERE id = ?', [id, req.sesion.id]);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
 });
 
 // Permisos del rol de la sesión: { modulo: nivel }

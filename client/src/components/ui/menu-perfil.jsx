@@ -1,5 +1,6 @@
 import { ChevronDown, LogOut } from 'lucide-react'
 import { useState } from 'react'
+import { api } from '../../api'
 
 const iniciales = (nombre = '') =>
   nombre.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('') || '?'
@@ -9,12 +10,31 @@ const etiquetaRol = { dueno: 'Dueño', encargado: 'Encargado', recepcion: 'Recep
 // Perfil: muestra quién entró y el menú con cerrar sesión
 export function MenuPerfil({ usuario, negocio, onSalir }) {
   const [abierto, setAbierto] = useState(false)
+  const [barberias, setBarberias] = useState([])
+  const [cambiando, setCambiando] = useState(false)
   const rol = etiquetaRol[usuario.rol] ?? usuario.rol ?? ''
+
+  // Al abrir el menú se piden las barberías de la cuenta
+  function alternar() {
+    const abrir = !abierto
+    setAbierto(abrir)
+    if (abrir) api('/api/auth/barberias').then(setBarberias).catch(() => {})
+  }
+
+  async function cambiarBarberia(id) {
+    setCambiando(true)
+    try {
+      await api('/api/auth/barberia', { metodo: 'POST', cuerpo: { negocio_id: id } })
+      window.location.reload()
+    } catch {
+      setCambiando(false)
+    }
+  }
 
   return (
     <div className="relative">
       <button
-        onClick={() => setAbierto((v) => !v)}
+        onClick={alternar}
         className="flex cursor-pointer items-center gap-3 rounded-full py-1 pl-1 pr-2 hover:bg-slate-100"
         aria-haspopup="menu"
         aria-expanded={abierto}
@@ -41,6 +61,22 @@ export function MenuPerfil({ usuario, negocio, onSalir }) {
                 {negocio?.nombre && <span className="rounded-full bg-slate-100 px-2.5 py-1 text-slate-600">{negocio.nombre}</span>}
               </div>
             </div>
+            {barberias.length > 1 && (
+              <div className="border-b border-slate-100 px-4 py-3">
+                <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Cambiar de barbería</p>
+                {barberias.map((b) => (
+                  <button
+                    key={b.id}
+                    disabled={cambiando || b.id === negocio?.id}
+                    onClick={() => cambiarBarberia(b.id)}
+                    className={`flex w-full cursor-pointer items-center justify-between rounded-lg px-2 py-2 text-left text-sm disabled:cursor-default ${b.id === negocio?.id ? 'bg-slate-100 font-semibold text-slate-900' : 'text-slate-600 hover:bg-slate-50'}`}
+                  >
+                    {b.nombre}
+                    {b.id === negocio?.id && <span className="text-xs text-slate-400">Actual</span>}
+                  </button>
+                ))}
+              </div>
+            )}
             <button
               role="menuitem"
               onClick={() => { setAbierto(false); onSalir() }}
