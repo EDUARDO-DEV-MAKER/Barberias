@@ -34,7 +34,9 @@ app.use('/api/agenda', agendaRutas);
 
 app.use((err, req, res, next) => {
   console.error(err);
-  res.status(500).json({ error: 'Ocurrió un error' });
+  // En desarrollo se muestra el detalle del error para depurarlo; en producción no.
+  const detalle = process.env.NODE_ENV !== 'production' ? err.sqlMessage ?? err.message : undefined;
+  res.status(500).json({ error: 'Ocurrió un error', ...(detalle && { detalle }) });
 });
 
 const puerto = process.env.PUERTO ?? 3000;

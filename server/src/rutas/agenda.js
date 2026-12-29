@@ -105,6 +105,8 @@ router.post('/citas', requerirSesion, requerirPermiso('agenda', 'todo'), async (
     // Mensajes de la base: choque de horario o suscripción vencida
     if (err.errno === 1644) return res.status(409).json({ error: err.sqlMessage });
     if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Ya existe un cliente con ese teléfono.' });
+    if (err.errno === 1452) return res.status(400).json({ error: 'Algún dato de la cita no existe en la barbería (barbero, sucursal o servicio).' });
+    if (err.errno === 1048) return res.status(400).json({ error: 'Falta un dato obligatorio para la cita.' });
     next(err);
   }
 });
