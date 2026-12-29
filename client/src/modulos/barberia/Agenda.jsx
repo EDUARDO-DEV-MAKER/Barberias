@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { api } from '../../api'
 import { Aviso, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
+import EditarCita from './EditarCita'
 
 // Fechas en Ciudad de México (YYYY-MM-DD), igual que el servidor
 const aFecha = (d) => new Date(d.getTime() - 6 * 3600 * 1000).toISOString().slice(0, 10)
@@ -27,6 +28,14 @@ export default function Agenda() {
   const [guardando, setGuardando] = useState(false)
   const [citas, setCitas] = useState([])
   const [cargandoCitas, setCargandoCitas] = useState(true)
+  const [editando, setEditando] = useState(null)
+
+  // Cambia el estado de una cita desde la tabla
+  function cambiarEstado(id, estado) {
+    api(`/api/agenda/citas/${id}/estado`, { metodo: 'PATCH', cuerpo: { estado } })
+      .then(() => setCitas((lista) => lista.map((c) => (c.id === id ? { ...c, estado } : c))))
+      .catch((e) => setAviso({ tono: 'rojo', texto: mensajeError(e) }))
+  }
 
   // Carga las citas de hoy; se vuelve a llamar después de agendar
   const recargarCitas = () => {
@@ -230,6 +239,19 @@ export default function Agenda() {
         </form>
       </Tarjeta>
 
+      {editando && opciones && (
+        <EditarCita
+          cita={editando}
+          opciones={opciones}
+          onCerrar={() => setEditando(null)}
+          onGuardado={() => {
+            setEditando(null)
+            setAviso({ tono: 'verde', texto: 'Cita actualizada.' })
+            recargarCitas()
+          }}
+        />
+      )}
+
       <Tarjeta>
         <h2 className="mb-4 text-lg font-semibold text-slate-900">Citas de hoy</h2>
         {cargandoCitas ? (
@@ -245,7 +267,8 @@ export default function Agenda() {
                 <th className="px-3 py-2">Cliente</th>
                 <th className="px-3 py-2">Servicios</th>
                 <th className="px-3 py-2">Sucursal</th>
-                <th className="rounded-r-lg px-3 py-2">Estado</th>
+                <th className="px-3 py-2">Estado</th>
+                <th className="rounded-r-lg px-3 py-2">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -256,7 +279,16 @@ export default function Agenda() {
                   <td className="px-3 py-3">{c.cliente}{c.telefono ? <span className="block text-xs text-slate-400">{c.telefono}</span> : null}</td>
                   <td className="px-3 py-3">{c.servicios}</td>
                   <td className="px-3 py-3">{c.sucursal}</td>
-                  <td className="px-3 py-3"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{etiquetaEstado[c.estado]}</span></td>
+                  <td className="px-3 py-3">
+                    <select className={claseInput} value={c.estado} onChange={(e) => cambiarEstado(c.id, e.target.value)}>
+                      {Object.entries(etiquetaEstado).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+                    </select>
+                  </td>
+                  <td className="px-3 py-3">
+                    {!['cancelada', 'no_asistio', 'terminada'].includes(c.estado) && (
+                      <button onClick={() => setEditando(c)} className="cursor-pointer rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100">Editar</button>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

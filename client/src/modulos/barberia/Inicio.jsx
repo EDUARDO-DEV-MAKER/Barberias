@@ -109,9 +109,14 @@ export default function Inicio() {
   const [citasDia, setCitasDia] = useState(null)
   const [cargandoCitas, setCargandoCitas] = useState(true)
 
+  // Resumen del día elegido (hoy por defecto)
   useEffect(() => {
-    api('/api/inicio').then(setDatos).catch((err) => setError(err.message))
-  }, [])
+    let vigente = true
+    api(`/api/inicio?fecha=${seleccionada}`)
+      .then((d) => { if (vigente) setDatos(d) })
+      .catch((err) => { if (vigente) setError(err.message) })
+    return () => { vigente = false }
+  }, [seleccionada])
 
   // Citas del día elegido en el calendario
   useEffect(() => {
@@ -142,11 +147,15 @@ export default function Inicio() {
       : `Reservas del ${new Date(`${seleccionada}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}`
 
   const resumen = datos?.resumen ?? resumenVacio
+  const esHoy = seleccionada === hoyMX()
+  const sufijoDia = esHoy
+    ? ''
+    : new Date(`${seleccionada}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' })
   const proximas = citasDia ?? []
   const tarjetas = [
-    { titulo: 'Clientes hoy', valor: resumen.clientesHoy, icono: Users },
+    { titulo: sufijoDia ? `Clientes ${sufijoDia}` : 'Clientes hoy', valor: resumen.clientesHoy, icono: Users },
     { titulo: 'Reservas confirmadas', valor: `${resumen.reservasConfirmadas} / ${resumen.reservasTotal}`, icono: CalendarCheck },
-    { titulo: 'Reservas de hoy', valor: resumen.reservasTotal, icono: Clock },
+    { titulo: sufijoDia ? `Reservas ${sufijoDia}` : 'Reservas de hoy', valor: resumen.reservasTotal, icono: Clock },
     { titulo: 'Servicios completados', valor: resumen.serviciosCompletados, icono: CheckCircle2 },
   ]
 

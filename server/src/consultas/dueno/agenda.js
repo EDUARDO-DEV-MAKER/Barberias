@@ -187,14 +187,54 @@ export async function listarProximasCitas(negocio, limite = 20) {
   return consultarCitas(negocio, "AND c.inicio >= UTC_TIMESTAMP() AND c.estado NOT IN ('cancelada','no_asistio')", [], 'c.inicio', limite);
 }
 
+// Una cita con sus datos de edición (la fecha y hora se muestran en hora de Ciudad de México)
+export async function obtenerCita(negocio, id) {
+  const [cita] = await consultarCitas(negocio, 'AND c.id = ?', [id], 'c.inicio');
+  return cita;
+}
+
+export async function cambiarEstadoCita(negocio, id, estado) {
+  const [r] = await pool.query('UPDATE citas SET estado = ? WHERE negocio_id = ? AND id = ?', [estado, negocio, id]);
+  return r.affectedRows > 0;
+}
+
+// Reprograma la cita y reemplaza sus servicios. La base revisa que el barbero no tenga otra cita encima.
+export async function actualizarCita(negocio, id, { sucursal_id, barbero_id, fecha, hora, servicios, duracion }) {
+  const conexion = await pool.getConnection();
+  try {
+    await conexion.beginTransaction();
+    const inicio = aUTC(fecha, hora);
+    const fin = new Date(inicio.getTime() + duracion * 60 * 1000);
+    await conexion.query(
+      'UPDATE citas SET sucursal_id = ?, barbero_id = ?, inicio = ?, fin = ? WHERE negocio_id = ? AND id = ?',
+      [sucursal_id, barbero_id, aSQL(inicio), aSQL(fin), negocio, id],
+    );
+    await conexion.query('DELETE FROM cita_servicios WHERE negocio_id = ? AND cita_id = ?', [negocio, id]);
+    for (const s of servicios) {
+      await conexion.query(
+        'INSERT INTO cita_servicios (negocio_id, cita_id, servicio_id, precio) VALUES (?, ?, ?, ?)',
+        [negocio, id, s.id, s.precio],
+      );
+    }
+    await conexion.commit();
+  } catch (err) {
+    await conexion.rollback();
+    throw err;
+  } finally {
+    conexion.release();
+  }
+}
+
 async function consultarCitas(negocio, filtro, valores, orden, limite) {
   return consultar(
-    `SELECT c.id, c.estado, c.origen,
-            DATE_FORMAT(c.inicio, '%H:%i') AS hora,
-            DATE_FORMAT(c.fin, '%H:%i') AS hora_fin,
+    `SELECT c.id, c.estado, c.origen, c.sucursal_id, c.cliente_id,
+            DATE_FORMAT(DATE_SUB(c.inicio, INTERVAL ${DESFASE_HORAS} HOUR), '%Y-%m-%d') AS fecha,
+            DATE_FORMAT(DATE_SUB(c.inicio, INTERVAL ${DESFASE_HORAS} HOUR), '%H:%i') AS hora,
+            DATE_FORMAT(DATE_SUB(c.fin, INTERVAL ${DESFASE_HORAS} HOUR), '%H:%i') AS hora_fin,
             b.id AS barbero_id, b.nombre AS barbero,
             cl.nombre AS cliente, cl.telefono,
             s.nombre AS sucursal,
+            GROUP_CONCAT(sv.id) AS servicio_ids,
             GROUP_CONCAT(sv.nombre ORDER BY sv.nombre SEPARATOR ', ') AS servicios
        FROM citas c
        JOIN barberos b ON b.negocio_id = c.negocio_id AND b.id = c.barbero_id

@@ -16,7 +16,11 @@ router.get('/', requerirSesion, requerirPermiso('inicio', 'ver'), async (req, re
   try {
     const negocio = req.sesion.negocio_id;
     if (!negocio) return res.json(vacio);
-    const [resumen, proximas] = await Promise.all([resumenDelDia(negocio), proximasDelDia(negocio)]);
+    const fecha = req.query.fecha;
+    if (fecha !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+      return res.status(400).json({ error: 'Fecha inválida.' });
+    }
+    const [resumen, proximas] = await Promise.all([resumenDelDia(negocio, fecha ?? null), proximasDelDia(negocio)]);
     res.json({ resumen: resumen ?? vacio.resumen, proximas });
   } catch (err) {
     next(err);

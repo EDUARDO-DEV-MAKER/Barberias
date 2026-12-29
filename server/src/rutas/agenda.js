@@ -131,4 +131,70 @@ router.post('/citas', requerirSesion, requerirPermiso('agenda', 'todo'), async (
   }
 });
 
+const esquemaEdicion = z.object({
+  sucursal_id: z.coerce.number().int().positive(),
+  barbero_id: z.coerce.number().int().positive(),
+  fecha: z.string().regex(fechaValida, 'Fecha inválida.'),
+  hora: z.string().regex(horaValida, 'Hora inválida.'),
+  servicios: z.array(z.coerce.number().int().positive()).min(1, 'Elige al menos un servicio.').max(10),
+});
+
+router.put('/citas/:id', requerirSesion, requerirPermiso('agenda', 'todo'), async (req, res, next) => {
+  try {
+    const negocio = negocioDe(req, res);
+    if (!negocio) return;
+    const id = Number(req.params.id);
+    if (!Number.isInteger(id) || id <= 0) return res.status(400).json({ error: 'Cita inválida.' });
+    const datos = esquemaEdicion.safeParse(req.body);
+    if (!datos.success) return res.status(400).json({ error: datos.error.issues[0].message });
+    const d = datos.data;
+
+    const actual = await agenda.obtenerCita(negocio, id);
+    if (!actual) return res.status(404).json({ error: 'La cita no existe.' });
+    if (['cancelada', 'no_asistio', 'terminada'].includes(actual.estado)) {
+      return res.status(409).json({ error: 'Esta cita ya no se puede editar.' });
+    }
+
+    const plan = await agenda.servicioParaCita(negocio, d.barbero_id, d.servicios);
+    if (plan.error) return res.status(400).json({ error: plan.error });
+
+    // Si cambió el horario, revisa que siga libre (la cita actual no cuenta contra sí misma)
+    const mismoHorario = actual.barbero_id === d.barbero_id && actual.sucursal_id === d.sucursal_id
+      && actual.fecha === d.fecha && actual.hora === d.hora;
+    if (!mismoHorario) {
+      const libres = await agenda.horasDisponibles(negocio, {
+        barbero: d.barbero_id, sucursal: d.sucursal_id, fecha: d.fecha, duracion: plan.duracion,
+      });
+      if (!libres.includes(d.hora)) {
+        return res.status(409).json({ error: 'Ese horario no está disponible. Elige otra hora o fecha.' });
+      }
+    }
+
+    await agenda.actualizarCita(negocio, id, { ...d, duracion: plan.duracion, servicios: plan.servicios });
+    res.json({ ok: true });
+  } catch (err) {
+    if (err.errno === 1644) return res.status(409).json({ error: err.sqlMessage });
+    if (err.errno === 1452) return res.status(400).json({ error: 'Algún dato de la cita no existe en la barbería.' });
+    next(err);
+  }
+});
+
+const estados = ['pendiente', 'confirmada', 'en_servicio', 'terminada', 'cancelada', 'no_asistio'];
+
+router.patch('/citas/:id/estado', requerirSesion, requerirPermiso('agenda', 'todo'), async (req, res, next) => {
+  try {
+    const negocio = negocioDe(req, res);
+    if (!negocio) return;
+    const id = Number(req.params.id);
+    const estado = z.enum(estados).safeParse(req.body?.estado);
+    if (!Number.isInteger(id) || id <= 0 || !estado.success) return res.status(400).json({ error: 'Datos inválidos.' });
+    if (!(await agenda.cambiarEstadoCita(negocio, id, estado.data))) {
+      return res.status(404).json({ error: 'La cita no existe.' });
+    }
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
+});
+
 export default router;

@@ -5,7 +5,8 @@ import { consultar } from '../../db.js';
 const DIA_HOY = "DATE(CONVERT_TZ(UTC_TIMESTAMP(), '+00:00', '-06:00'))";
 const DIA_CITA = "DATE(CONVERT_TZ(c.inicio, '+00:00', '-06:00'))";
 
-export const resumenDelDia = async (negocio) => {
+// fecha: 'AAAA-MM-DD' en hora de la barbería; si no se envía, es hoy
+export const resumenDelDia = async (negocio, fecha = null) => {
   const [resumen] = await consultar(
     `SELECT
        COUNT(DISTINCT CASE WHEN c.estado NOT IN ('cancelada','no_asistio') THEN c.cliente_id END) AS clientesHoy,
@@ -13,8 +14,8 @@ export const resumenDelDia = async (negocio) => {
        COUNT(CASE WHEN c.estado = 'confirmada' THEN 1 END) AS reservasConfirmadas,
        COUNT(CASE WHEN c.estado = 'terminada' THEN 1 END) AS serviciosCompletados
      FROM citas c
-    WHERE c.negocio_id = ? AND ${DIA_CITA} = ${DIA_HOY}`,
-    [negocio],
+    WHERE c.negocio_id = ? AND ${DIA_CITA} = COALESCE(?, ${DIA_HOY})`,
+    [negocio, fecha],
   );
   return resumen;
 };
