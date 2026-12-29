@@ -21,44 +21,81 @@ function EstadoBadge({ estado }) {
   return <span className={`rounded-full px-3 py-1 text-xs font-medium ring-1 ${estilo}`}>{etiqueta}</span>
 }
 
-function Calendario() {
-  const hoy = new Date()
-  const anio = hoy.getFullYear()
-  const mes = hoy.getMonth()
+const pad = (n) => String(n).padStart(2, '0')
+const fechaClave = (anio, mes, dia) => `${anio}-${pad(mes + 1)}-${pad(dia)}`
+// Hoy en Ciudad de México, igual que el servidor
+const hoyMX = () => new Date(Date.now() - 6 * 3600 * 1000).toISOString().slice(0, 10)
+
+function Calendario({ seleccionada, onSeleccionar }) {
+  const [mesVista, setMesVista] = useState(() => {
+    const [a, m] = seleccionada.split('-').map(Number)
+    return { anio: a, mes: m - 1 }
+  })
+  const { anio, mes } = mesVista
   const primerDia = (new Date(anio, mes, 1).getDay() + 6) % 7 // lunes = 0
   const diasDelMes = new Date(anio, mes + 1, 0).getDate()
   const celdas = Array.from({ length: Math.ceil((primerDia + diasDelMes) / 7) * 7 }, (_, i) => {
     const dia = i - primerDia + 1
     return dia >= 1 && dia <= diasDelMes ? dia : null
   })
-  const nombreMes = hoy.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })
+  const nombreMes = new Date(anio, mes, 1).toLocaleDateString('es-MX', { month: 'long', year: 'numeric' })
   const nombreMesCapital = nombreMes.charAt(0).toUpperCase() + nombreMes.slice(1)
+  const hoy = hoyMX()
+
+  function moverMes(delta) {
+    setMesVista((v) => {
+      const d = new Date(v.anio, v.mes + delta, 1)
+      return { anio: d.getFullYear(), mes: d.getMonth() }
+    })
+  }
 
   return (
     <Tarjeta>
       <div className="mb-4 flex items-center justify-between">
         <p className="font-semibold text-slate-900">{nombreMesCapital}</p>
-        <div className="flex gap-2 text-slate-500">
-          <ChevronLeft size={18} />
-          <ChevronRight size={18} />
+        <div className="flex gap-1">
+          <button onClick={() => moverMes(-1)} className="cursor-pointer rounded-full p-1 text-slate-500 hover:bg-slate-100" aria-label="Mes anterior">
+            <ChevronLeft size={18} />
+          </button>
+          <button onClick={() => moverMes(1)} className="cursor-pointer rounded-full p-1 text-slate-500 hover:bg-slate-100" aria-label="Mes siguiente">
+            <ChevronRight size={18} />
+          </button>
         </div>
       </div>
       <div className="grid grid-cols-7 gap-y-2 text-center text-sm">
         {['Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb', 'Dom'].map((d) => <span key={d} className="text-xs text-slate-500">{d}</span>)}
-        {celdas.map((dia, i) => (
-          <span
-            key={i}
-            className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full ${
-              dia === hoy.getDate() ? 'bg-rojo font-semibold text-white' : dia ? 'text-slate-700' : ''
-            }`}
-          >
-            {dia ?? ''}
-          </span>
-        ))}
+        {celdas.map((dia, i) => {
+          if (!dia) return <span key={i} />
+          const clave = fechaClave(anio, mes, dia)
+          const elegida = clave === seleccionada
+          const esHoy = clave === hoy
+          const pasada = clave < hoy
+          return (
+            <button
+              key={i}
+              disabled={pasada}
+              onClick={() => onSeleccionar(clave)}
+              className={`mx-auto flex h-8 w-8 items-center justify-center rounded-full text-sm transition ${
+                elegida
+                  ? 'bg-[#dc2626] font-semibold text-white'
+                  : pasada
+                    ? 'cursor-not-allowed text-slate-300'
+                    : esHoy
+                      ? 'cursor-pointer font-semibold text-slate-900 ring-1 ring-slate-400 hover:bg-slate-100'
+                      : 'cursor-pointer text-slate-700 hover:bg-slate-100'
+              }`}
+            >
+              {dia}
+            </button>
+          )
+        })}
       </div>
-      <button className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-950 py-3 font-semibold text-white shadow hover:bg-neutral-800">
+      <Link
+        to={`/agenda?fecha=${seleccionada}`}
+        className="mt-5 flex w-full items-center justify-center gap-2 rounded-lg bg-neutral-950 py-3 font-semibold text-white shadow hover:bg-neutral-800"
+      >
         <Plus size={18} /> Nueva reserva
-      </button>
+      </Link>
     </Tarjeta>
   )
 }
@@ -67,13 +104,35 @@ export default function Inicio() {
   const { usuario, negocio } = useSesion()
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
+  const [seleccionada, setSeleccionada] = useState(hoyMX)
+  const [citasDia, setCitasDia] = useState(null)
+  const [cargandoCitas, setCargandoCitas] = useState(true)
 
   useEffect(() => {
     api('/api/inicio').then(setDatos).catch((err) => setError(err.message))
   }, [])
 
+  // Citas del día elegido en el calendario
+  useEffect(() => {
+    let vigente = true
+    api(`/api/agenda/citas?fecha=${seleccionada}`)
+      .then((d) => { if (vigente) setCitasDia(d) })
+      .catch((err) => { if (vigente) { setCitasDia([]); setError(err.message) } })
+      .finally(() => { if (vigente) setCargandoCitas(false) })
+    return () => { vigente = false }
+  }, [seleccionada])
+
+  function elegirDia(fecha) {
+    setCargandoCitas(true)
+    setSeleccionada(fecha)
+  }
+
+  const tituloDia = seleccionada === hoyMX()
+    ? 'Reservas de hoy'
+    : `Reservas del ${new Date(`${seleccionada}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}`
+
   const resumen = datos?.resumen ?? resumenVacio
-  const proximas = datos?.proximas ?? []
+  const proximas = citasDia ?? []
   const tarjetas = [
     { titulo: 'Clientes hoy', valor: resumen.clientesHoy, icono: Users },
     { titulo: 'Reservas confirmadas', valor: `${resumen.reservasConfirmadas} / ${resumen.reservasTotal}`, icono: CalendarCheck },
@@ -109,13 +168,15 @@ export default function Inicio() {
       <section className="grid gap-6 xl:grid-cols-3">
         <Tarjeta className="xl:col-span-2">
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-900">Próximas reservas de hoy</h2>
+            <h2 className="text-lg font-semibold text-slate-900">{tituloDia}</h2>
             <Link to="/agenda" className="flex items-center gap-1 text-sm font-medium text-rojo hover:underline">
               Ver agenda completa <ChevronRight size={16} />
             </Link>
           </div>
-          {proximas.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-400">Sin reservas por mostrar.</p>
+          {cargandoCitas ? (
+            <p className="py-10 text-center text-sm text-slate-400">Cargando reservas…</p>
+          ) : proximas.length === 0 ? (
+            <p className="py-10 text-center text-sm text-slate-400">Sin reservas para este día.</p>
           ) : (
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500">
@@ -143,7 +204,7 @@ export default function Inicio() {
         </Tarjeta>
 
         <div className="flex flex-col gap-6">
-          <Calendario />
+          <Calendario seleccionada={seleccionada} onSeleccionar={elegirDia} />
           <div className="overflow-hidden rounded-2xl bg-neutral-950 p-6 text-center text-white shadow-sm">
             <p className="text-xs tracking-[0.3em] text-slate-300">{marca.nombre.toUpperCase()}</p>
             <p className="mt-6 text-2xl font-bold leading-tight">Disciplina,<br />estilo<br />personalidad</p>

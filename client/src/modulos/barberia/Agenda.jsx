@@ -1,5 +1,6 @@
 // B02 Calendario por barbero, B03 Agendar, B04 Estados de la cita (nueva cita conectada a la API)
 import { useEffect, useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { api } from '../../api'
 import { Aviso, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
 
@@ -14,9 +15,12 @@ const etiquetaEstado = { pendiente: 'Pendiente', confirmada: 'Confirmada', en_se
 const mensajeError = (err) => (err.detalle ? `${err.message} (${err.detalle})` : err.message)
 
 export default function Agenda() {
+  const [params] = useSearchParams()
+  const fechaUrl = params.get('fecha')
+  const fechaInicial = fechaUrl && /^\d{4}-\d{2}-\d{2}$/.test(fechaUrl) ? fechaUrl : aFecha(new Date())
   const [opciones, setOpciones] = useState(null)
   const [error, setError] = useState('')
-  const [form, setForm] = useState({ barbero: '', sucursal: '', fecha: '', servicios: [], cliente: '', nuevoNombre: '', nuevoTelefono: '', hora: '' })
+  const [form, setForm] = useState({ barbero: '', sucursal: '', fecha: fechaInicial, servicios: [], cliente: '', nuevoNombre: '', nuevoTelefono: '', hora: '' })
   const [horas, setHoras] = useState([])
   const [cargandoHoras, setCargandoHoras] = useState(false)
   const [aviso, setAviso] = useState({ tono: 'verde', texto: '' })
@@ -49,7 +53,7 @@ export default function Agenda() {
   useEffect(() => {
     let vigente = true
     api('/api/agenda/opciones')
-      .then((d) => { if (vigente) { setOpciones(d); setForm((f) => ({ ...f, fecha: aFecha(new Date()) })) } })
+      .then((d) => { if (vigente) setOpciones(d) })
       .catch((e) => { if (vigente) setError(mensajeError(e)) })
     return () => { vigente = false }
   }, [])
