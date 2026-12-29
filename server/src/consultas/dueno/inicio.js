@@ -19,24 +19,3 @@ export const resumenDelDia = async (negocio, fecha = null) => {
   );
   return resumen;
 };
-
-export const proximasDelDia = (negocio) =>
-  consultar(
-    `SELECT c.id,
-            DATE_FORMAT(CONVERT_TZ(c.inicio, '+00:00', '-06:00'), '%H:%i') AS hora,
-            cl.nombre AS cliente,
-            b.nombre AS barbero,
-            c.estado,
-            GROUP_CONCAT(s.nombre ORDER BY s.nombre SEPARATOR ', ') AS servicios
-       FROM citas c
-       JOIN clientes cl ON cl.negocio_id = c.negocio_id AND cl.id = c.cliente_id
-       JOIN barberos b ON b.negocio_id = c.negocio_id AND b.id = c.barbero_id
-       LEFT JOIN cita_servicios cs ON cs.negocio_id = c.negocio_id AND cs.cita_id = c.id
-       LEFT JOIN servicios s ON s.negocio_id = cs.negocio_id AND s.id = cs.servicio_id
-      WHERE c.negocio_id = ? AND ${DIA_CITA} = ${DIA_HOY}
-        AND c.inicio >= UTC_TIMESTAMP() - INTERVAL 1 HOUR
-      GROUP BY c.id, cl.nombre, b.nombre
-      ORDER BY c.inicio
-      LIMIT 10`,
-    [negocio],
-  );

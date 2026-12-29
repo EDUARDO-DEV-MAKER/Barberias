@@ -3,13 +3,12 @@
 import { Router } from 'express';
 import { requerirSesion } from './auth.js';
 import { requerirPermiso } from '../permisos.js';
-import { resumenDelDia, proximasDelDia } from '../consultas/dueno/inicio.js';
+import { resumenDelDia } from '../consultas/dueno/inicio.js';
 
 const router = Router();
 
 const vacio = {
   resumen: { clientesHoy: 0, reservasTotal: 0, reservasConfirmadas: 0, serviciosCompletados: 0 },
-  proximas: [],
 };
 
 router.get('/', requerirSesion, requerirPermiso('inicio', 'ver'), async (req, res, next) => {
@@ -20,8 +19,8 @@ router.get('/', requerirSesion, requerirPermiso('inicio', 'ver'), async (req, re
     if (fecha !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
       return res.status(400).json({ error: 'Fecha inválida.' });
     }
-    const [resumen, proximas] = await Promise.all([resumenDelDia(negocio, fecha ?? null), proximasDelDia(negocio)]);
-    res.json({ resumen: resumen ?? vacio.resumen, proximas });
+    const resumen = await resumenDelDia(negocio, fecha ?? null);
+    res.json({ resumen: resumen ?? vacio.resumen });
   } catch (err) {
     next(err);
   }

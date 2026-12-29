@@ -107,6 +107,7 @@ export default function Inicio() {
   const [seleccionada, setSeleccionada] = useState(hoyMX)
   const [modoDia, setModoDia] = useState(false) // false = próximas reservas; true = un día elegido
   const [citasDia, setCitasDia] = useState(null)
+  const [errorCitas, setErrorCitas] = useState('')
   const [cargandoCitas, setCargandoCitas] = useState(true)
 
   // Resumen del día elegido (hoy por defecto)
@@ -123,8 +124,8 @@ export default function Inicio() {
     let vigente = true
     const ruta = modoDia ? `/api/agenda/citas?fecha=${seleccionada}` : '/api/agenda/citas?proximas=1'
     api(ruta)
-      .then((d) => { if (vigente) setCitasDia(d) })
-      .catch((err) => { if (vigente) { setCitasDia([]); setError(err.message) } })
+      .then((d) => { if (vigente) { setCitasDia(d); setErrorCitas('') } })
+      .catch((err) => { if (vigente) { setCitasDia([]); setErrorCitas(err.message) } })
       .finally(() => { if (vigente) setCargandoCitas(false) })
     return () => { vigente = false }
   }, [seleccionada, modoDia])
@@ -197,6 +198,7 @@ export default function Inicio() {
               </Link>
             </div>
           </div>
+          {errorCitas && <p role="alert" className="mb-3 rounded-lg bg-red-50 px-4 py-2 text-sm text-red-700 ring-1 ring-red-200">{errorCitas}</p>}
           {cargandoCitas ? (
             <p className="py-10 text-center text-sm text-slate-400">Cargando reservas…</p>
           ) : proximas.length === 0 ? (

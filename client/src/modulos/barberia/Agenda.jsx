@@ -29,6 +29,7 @@ export default function Agenda() {
   const [citas, setCitas] = useState([])
   const [cargandoCitas, setCargandoCitas] = useState(true)
   const [editando, setEditando] = useState(null)
+  const [fechaListado, setFechaListado] = useState(fechaInicial)
 
   // Cambia el estado de una cita desde la tabla
   function cambiarEstado(id, estado) {
@@ -40,7 +41,7 @@ export default function Agenda() {
   // Carga las citas de hoy; se vuelve a llamar después de agendar
   const recargarCitas = () => {
     setCargandoCitas(true)
-    return api('/api/agenda/citas')
+    return api(`/api/agenda/citas?fecha=${fechaListado}`)
       .then((d) => setCitas(d))
       .catch((e) => setAviso({ tono: 'rojo', texto: mensajeError(e) }))
       .finally(() => setCargandoCitas(false))
@@ -48,12 +49,12 @@ export default function Agenda() {
 
   useEffect(() => {
     let vigente = true
-    api('/api/agenda/citas')
+    api(`/api/agenda/citas?fecha=${fechaListado}`)
       .then((d) => { if (vigente) setCitas(d) })
       .catch((e) => { if (vigente) setAviso({ tono: 'rojo', texto: mensajeError(e) }) })
       .finally(() => { if (vigente) setCargandoCitas(false) })
     return () => { vigente = false }
-  }, [])
+  }, [fechaListado])
 
   const hoy = useMemo(() => aFecha(new Date()), [])
   const maxFecha = useMemo(() => sumarDias(hoy, opciones?.reglas.dias_adelante ?? 30), [hoy, opciones])
@@ -65,7 +66,12 @@ export default function Agenda() {
       .then((d) => { if (vigente) setOpciones(d) })
       .catch((e) => { if (vigente) setError(mensajeError(e)) })
     return () => { vigente = false }
-  }, [])
+  }, [fechaListado])
+
+  function elegirFechaListado(valor) {
+    setCargandoCitas(true)
+    setFechaListado(valor)
+  }
 
   const barbero = useMemo(() => opciones?.barberos.find((b) => String(b.id) === form.barbero), [opciones, form.barbero])
   const sucursales = useMemo(
@@ -253,11 +259,16 @@ export default function Agenda() {
       )}
 
       <Tarjeta>
-        <h2 className="mb-4 text-lg font-semibold text-slate-900">Citas de hoy</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-lg font-semibold text-slate-900">
+            {fechaListado === aFecha(new Date()) ? 'Citas de hoy' : `Citas del ${new Date(`${fechaListado}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}`}
+          </h2>
+          <input type="date" className={claseInput + ' w-auto'} value={fechaListado} onChange={(e) => elegirFechaListado(e.target.value)} aria-label="Ver citas de otro día" />
+        </div>
         {cargandoCitas ? (
           <p className="text-sm text-slate-400">Cargando citas…</p>
         ) : citas.length === 0 ? (
-          <p className="text-sm text-slate-400">No hay citas para hoy.</p>
+          <p className="text-sm text-slate-400">No hay citas para este día.</p>
         ) : (
           <table className="w-full text-left text-sm">
             <thead className="bg-slate-50 text-xs uppercase text-slate-500">
