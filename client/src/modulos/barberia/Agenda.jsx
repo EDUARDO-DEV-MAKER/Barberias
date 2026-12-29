@@ -3,53 +3,75 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../api'
 import { Aviso, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
 
-const hoy = () => {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+// Fechas en Ciudad de México (YYYY-MM-DD), igual que el servidor
+const aFecha = (d) => new Date(d.getTime() - 6 * 3600 * 1000).toISOString().slice(0, 10)
+const sumarDias = (fecha, n) => {
+  const d = new Date(`${fecha}T12:00:00Z`)
+  d.setUTCDate(d.getUTCDate() + n)
+  return d.toISOString().slice(0, 10)
 }
+const mensajeError = (err) => (err.detalle ? `${err.message} (${err.detalle})` : err.message)
 
 export default function Agenda() {
   const [opciones, setOpciones] = useState(null)
   const [error, setError] = useState('')
-  const [form, setForm] = useState({ barbero: '', fecha: hoy(), servicios: [], cliente: '', nuevoNombre: '', nuevoTelefono: '', hora: '' })
+  const [form, setForm] = useState({ barbero: '', sucursal: '', fecha: '', servicios: [], cliente: '', nuevoNombre: '', nuevoTelefono: '', hora: '' })
   const [horas, setHoras] = useState([])
+  const [cargandoHoras, setCargandoHoras] = useState(false)
   const [aviso, setAviso] = useState({ tono: 'verde', texto: '' })
   const [guardando, setGuardando] = useState(false)
+
+  const hoy = useMemo(() => aFecha(new Date()), [])
+  const maxFecha = useMemo(() => sumarDias(hoy, opciones?.reglas.dias_adelante ?? 30), [hoy, opciones])
 
   // Carga el formulario una vez
   useEffect(() => {
     let vigente = true
     api('/api/agenda/opciones')
-      .then((d) => { if (vigente) setOpciones(d) })
-      .catch((e) => { if (vigente) setError(e.message) })
+      .then((d) => { if (vigente) { setOpciones(d); setForm((f) => ({ ...f, fecha: aFecha(new Date()) })) } })
+      .catch((e) => { if (vigente) setError(mensajeError(e)) })
     return () => { vigente = false }
   }, [])
 
   const barbero = useMemo(() => opciones?.barberos.find((b) => String(b.id) === form.barbero), [opciones, form.barbero])
+  const sucursales = useMemo(
+    () => (opciones?.sucursales ?? []).filter((s) => barbero?.sucursales.includes(s.id)),
+    [opciones, barbero],
+  )
+  const sucursalId = form.sucursal ? Number(form.sucursal) : sucursales[0]?.id
   const serviciosDelBarbero = useMemo(
     () => (opciones?.servicios ?? []).filter((s) => barbero?.servicios.includes(s.id)),
     [opciones, barbero],
   )
 
-  // Horas libres cuando cambian barbero, fecha o servicios
+  // Horas libres cuando cambian barbero, sucursal, fecha o servicios
   useEffect(() => {
-    if (!barbero || form.servicios.length === 0 || !form.fecha) return
+    if (!barbero || !sucursalId || form.servicios.length === 0 || !form.fecha) return
     let vigente = true
     const params = new URLSearchParams({
       barbero: barbero.id,
-      sucursal: barbero.sucursales[0],
+      sucursal: sucursalId,
       fecha: form.fecha,
       servicios: form.servicios.join(','),
     })
     api(`/api/agenda/disponibles?${params}`)
-      .then((d) => { if (vigente) setHoras(d.horas) })
-      .catch((e) => { if (vigente) { setHoras([]); setAviso({ tono: 'rojo', texto: e.message }) } })
+      .then((d) => { if (vigente) { setHoras(d.horas); setCargandoHoras(false) } })
+      .catch((e) => { if (vigente) { setHoras([]); setCargandoHoras(false); setAviso({ tono: 'rojo', texto: mensajeError(e) }) } })
     return () => { vigente = false }
-  }, [barbero, form.fecha, form.servicios])
+  }, [barbero, sucursalId, form.fecha, form.servicios])
 
+  // Al cambiar algo que afecta la disponibilidad se limpian la hora y las horas mostradas
   function cambiar(campo, valor) {
-    setForm((f) => ({ ...f, [campo]: valor, ...(campo === 'barbero' ? { servicios: [], hora: '' } : {}), ...(campo === 'fecha' || campo === 'servicios' ? { hora: '' } : {}) }))
-    if (campo === 'barbero' || campo === 'fecha' || campo === 'servicios') setHoras([])
+    setForm((f) => {
+      const limpia = { hora: '' }
+      if (campo === 'barbero') return { ...f, ...limpia, barbero: valor, sucursal: '', servicios: [] }
+      if (campo === 'sucursal' || campo === 'fecha' || campo === 'servicios') return { ...f, ...limpia, [campo]: valor }
+      return { ...f, [campo]: valor }
+    })
+    if (campo !== 'cliente' && campo !== 'nuevoNombre' && campo !== 'nuevoTelefono' && campo !== 'hora') {
+      setHoras([])
+      setCargandoHoras(true)
+    }
   }
 
   function alternarServicio(id) {
@@ -61,12 +83,12 @@ export default function Agenda() {
     e.preventDefault()
     setAviso({ tono: 'verde', texto: '' })
     const cuerpo = {
-      sucursal_id: barbero.sucursales[0],
+      sucursal_id: sucursalId,
       barbero_id: barbero.id,
       fecha: form.fecha,
       hora: form.hora,
       servicios: form.servicios,
-      ...(form.cliente ? { cliente_id: Number(form.cliente) } : { nuevo_cliente: { nombre: form.nuevoNombre, telefono: form.nuevoTelefono } }),
+      ...(form.cliente ? { cliente_id: Number(form.cliente) } : { nuevo_cliente: { nombre: form.nuevoNombre.trim(), telefono: form.nuevoTelefono.trim() } }),
     }
     setGuardando(true)
     try {
@@ -74,16 +96,17 @@ export default function Agenda() {
       setAviso({ tono: 'verde', texto: `Cita agendada a las ${form.hora}.` })
       setForm((f) => ({ ...f, hora: '', cliente: '', nuevoNombre: '', nuevoTelefono: '' }))
       setHoras([])
-      // Si el cliente era nuevo, recarga la lista de clientes
+      // Recarga clientes y horas (el horario recién ocupado desaparece)
       api('/api/agenda/opciones').then(setOpciones).catch(() => {})
+      setCargandoHoras(true)
     } catch (err) {
-      setAviso({ tono: 'rojo', texto: err.message })
+      setAviso({ tono: 'rojo', texto: mensajeError(err) })
     } finally {
       setGuardando(false)
     }
   }
 
-  const listo = barbero && form.servicios.length > 0 && form.hora && (form.cliente || form.nuevoNombre.trim().length >= 2)
+  const listo = barbero && sucursalId && form.servicios.length > 0 && form.hora && (form.cliente || form.nuevoNombre.trim().length >= 2)
 
   return (
     <div className="space-y-6">
@@ -101,8 +124,16 @@ export default function Agenda() {
             </select>
           </Campo>
           <Campo etiqueta="Fecha">
-            <input type="date" min={hoy()} className={claseInput} value={form.fecha} onChange={(e) => cambiar('fecha', e.target.value)} />
+            <input type="date" min={hoy} max={maxFecha} className={claseInput} value={form.fecha} onChange={(e) => cambiar('fecha', e.target.value)} />
           </Campo>
+
+          {sucursales.length > 1 && (
+            <Campo etiqueta="Sucursal">
+              <select className={claseInput} value={sucursalId ?? ''} onChange={(e) => cambiar('sucursal', e.target.value)}>
+                {sucursales.map((s) => <option key={s.id} value={s.id}>{s.nombre}</option>)}
+              </select>
+            </Campo>
+          )}
 
           <div className="md:col-span-2">
             <p className="mb-2 text-sm font-medium text-slate-700">Servicios</p>
@@ -129,6 +160,8 @@ export default function Agenda() {
             <p className="mb-2 text-sm font-medium text-slate-700">Hora disponible</p>
             {form.servicios.length === 0 ? (
               <p className="text-sm text-slate-400">Elige servicios para ver las horas libres.</p>
+            ) : cargandoHoras ? (
+              <p className="text-sm text-slate-400">Buscando horas libres…</p>
             ) : horas.length === 0 ? (
               <p className="text-sm text-slate-400">No hay horas libres para esa fecha.</p>
             ) : (
@@ -147,7 +180,7 @@ export default function Agenda() {
             )}
           </div>
 
-          <Campo etiqueta="Cliente existente">
+          <Campo etiqueta="Cliente">
             <select className={claseInput} value={form.cliente} onChange={(e) => cambiar('cliente', e.target.value)}>
               <option value="">Nuevo cliente…</option>
               {opciones?.clientes.map((c) => <option key={c.id} value={c.id}>{c.nombre}{c.telefono ? ` · ${c.telefono}` : ''}</option>)}

@@ -92,7 +92,7 @@ router.post('/citas', requerirSesion, requerirPermiso('agenda', 'todo'), async (
       duracion: plan.duracion,
     });
     if (!libres.includes(d.hora)) {
-      return res.status(409).json({ error: 'Ese horario ya no está disponible. Elige otra hora.' });
+      return res.status(409).json({ error: 'Ese horario ya no está disponible. Elige otra hora o fecha.' });
     }
 
     const cita = await agenda.crearCita(negocio, {

@@ -9,6 +9,13 @@ const aUTC = (fecha, hora) => {
   d.setUTCHours(d.getUTCHours() + DESFASE_HORAS);
   return d;
 };
+// Fecha de hoy en Ciudad de México (YYYY-MM-DD) y suma de días a una fecha de ese formato
+const aFecha = (d) => new Date(d.getTime() - DESFASE_HORAS * 3600 * 1000).toISOString().slice(0, 10);
+const sumarDias = (fecha, n) => {
+  const d = new Date(`${fecha}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
+};
 const aSQL = (d) => d.toISOString().slice(0, 19).replace('T', ' ');
 const deSQL = (texto) => new Date(`${texto.replace(' ', 'T')}Z`);
 const aMinutos = (hora) => {
@@ -62,11 +69,16 @@ export async function horasDisponibles(negocio, { barbero, sucursal, fecha, dura
   if (horarios.length === 0) return [];
 
   const [reglas] = await consultar(
-    'SELECT intervalo_min, anticipacion_min FROM reglas_citas WHERE negocio_id = ?',
+    'SELECT intervalo_min, anticipacion_min, dias_adelante FROM reglas_citas WHERE negocio_id = ?',
     [negocio],
   );
   const intervalo = reglas?.intervalo_min ?? 15;
   const anticipacion = reglas?.anticipacion_min ?? 60;
+  const diasAdelante = reglas?.dias_adelante ?? 30;
+
+  // Fuera del rango de reservas (ni pasado ni más allá de los días permitidos)
+  const hoyMX = aFecha(new Date());
+  if (fecha < hoyMX || fecha > sumarDias(hoyMX, diasAdelante)) return [];
 
   const inicioDia = aUTC(fecha, '00:00');
   const finDia = new Date(inicioDia.getTime() + 24 * 3600 * 1000);
@@ -103,7 +115,8 @@ export async function horasDisponibles(negocio, { barbero, sucursal, fecha, dura
 }
 
 // Duración y precio de los servicios elegidos, validando que pertenezcan al negocio y al barbero
-export async function servicioParaCita(negocio, barbero, ids) {
+export async function servicioParaCita(negocio, barbero, idsEntrada) {
+  const ids = [...new Set(idsEntrada)]; // sin repetidos
   const servicios = await consultar(
     'SELECT id, precio, duracion_min FROM servicios WHERE negocio_id = ? AND id IN (?)',
     [negocio, ids],
@@ -123,7 +136,7 @@ export async function servicioParaCita(negocio, barbero, ids) {
 }
 
 // Crea la cita y sus servicios en una sola transacción. La base revisa el choque de horarios y la suscripción.
-export async function crearCita(negocio, { sucursal_id, barbero_id, cliente_id, nuevo_cliente, fecha, hora, servicios, duracion, precios }) {
+export async function crearCita(negocio, { sucursal_id, barbero_id, cliente_id, nuevo_cliente, fecha, hora, servicios, duracion }) {
   const conexion = await pool.getConnection();
   try {
     await conexion.beginTransaction();

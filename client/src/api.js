@@ -12,6 +12,7 @@ export async function api(ruta, { metodo = 'GET', cuerpo } = {}) {
   if (!respuesta.ok) {
     const error = new Error(datos.error ?? 'No se pudo completar la acción.')
     error.status = respuesta.status
+    error.detalle = datos.detalle
     throw error
   }
   return datos
