@@ -10,6 +10,7 @@ const sumarDias = (fecha, n) => {
   d.setUTCDate(d.getUTCDate() + n)
   return d.toISOString().slice(0, 10)
 }
+const etiquetaEstado = { pendiente: 'Pendiente', confirmada: 'Confirmada', en_servicio: 'En servicio', terminada: 'Terminada', cancelada: 'Cancelada', no_asistio: 'No asistió' }
 const mensajeError = (err) => (err.detalle ? `${err.message} (${err.detalle})` : err.message)
 
 export default function Agenda() {
@@ -20,6 +21,26 @@ export default function Agenda() {
   const [cargandoHoras, setCargandoHoras] = useState(false)
   const [aviso, setAviso] = useState({ tono: 'verde', texto: '' })
   const [guardando, setGuardando] = useState(false)
+  const [citas, setCitas] = useState([])
+  const [cargandoCitas, setCargandoCitas] = useState(true)
+
+  // Carga las citas de hoy; se vuelve a llamar después de agendar
+  const recargarCitas = () => {
+    setCargandoCitas(true)
+    return api('/api/agenda/citas')
+      .then((d) => setCitas(d))
+      .catch((e) => setAviso({ tono: 'rojo', texto: mensajeError(e) }))
+      .finally(() => setCargandoCitas(false))
+  }
+
+  useEffect(() => {
+    let vigente = true
+    api('/api/agenda/citas')
+      .then((d) => { if (vigente) setCitas(d) })
+      .catch((e) => { if (vigente) setAviso({ tono: 'rojo', texto: mensajeError(e) }) })
+      .finally(() => { if (vigente) setCargandoCitas(false) })
+    return () => { vigente = false }
+  }, [])
 
   const hoy = useMemo(() => aFecha(new Date()), [])
   const maxFecha = useMemo(() => sumarDias(hoy, opciones?.reglas.dias_adelante ?? 30), [hoy, opciones])
@@ -98,6 +119,7 @@ export default function Agenda() {
       setHoras([])
       // Recarga clientes y horas (el horario recién ocupado desaparece)
       api('/api/agenda/opciones').then(setOpciones).catch(() => {})
+      recargarCitas()
       setCargandoHoras(true)
     } catch (err) {
       setAviso({ tono: 'rojo', texto: mensajeError(err) })
@@ -206,7 +228,36 @@ export default function Agenda() {
 
       <Tarjeta>
         <h2 className="mb-4 text-lg font-semibold text-slate-900">Citas de hoy</h2>
-        <p className="text-sm text-slate-400">Aún no hay listado de citas conectado. Las citas que agendes aparecerán aquí cuando esté el endpoint de listado.</p>
+        {cargandoCitas ? (
+          <p className="text-sm text-slate-400">Cargando citas…</p>
+        ) : citas.length === 0 ? (
+          <p className="text-sm text-slate-400">No hay citas para hoy.</p>
+        ) : (
+          <table className="w-full text-left text-sm">
+            <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <tr>
+                <th className="rounded-l-lg px-3 py-2">Hora</th>
+                <th className="px-3 py-2">Barbero</th>
+                <th className="px-3 py-2">Cliente</th>
+                <th className="px-3 py-2">Servicios</th>
+                <th className="px-3 py-2">Sucursal</th>
+                <th className="rounded-r-lg px-3 py-2">Estado</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {citas.map((c) => (
+                <tr key={c.id}>
+                  <td className="px-3 py-3 font-medium">{c.hora} – {c.hora_fin}</td>
+                  <td className="px-3 py-3">{c.barbero}</td>
+                  <td className="px-3 py-3">{c.cliente}{c.telefono ? <span className="block text-xs text-slate-400">{c.telefono}</span> : null}</td>
+                  <td className="px-3 py-3">{c.servicios}</td>
+                  <td className="px-3 py-3">{c.sucursal}</td>
+                  <td className="px-3 py-3"><span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">{etiquetaEstado[c.estado]}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </Tarjeta>
     </div>
   )

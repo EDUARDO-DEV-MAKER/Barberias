@@ -73,6 +73,24 @@ const esquemaCita = z
   })
   .refine((d) => d.cliente_id || d.nuevo_cliente, { message: 'Elige un cliente o registra uno nuevo.', path: ['cliente_id'] });
 
+// Citas de un día (por defecto hoy en Ciudad de México)
+const esquemaListado = z.object({
+  fecha: z.string().regex(fechaValida, 'Fecha inválida.').optional(),
+});
+
+router.get('/citas', requerirSesion, requerirPermiso('agenda', 'ver'), async (req, res, next) => {
+  try {
+    const negocio = negocioDe(req, res);
+    if (!negocio) return;
+    const datos = esquemaListado.safeParse(req.query);
+    if (!datos.success) return res.status(400).json({ error: datos.error.issues[0].message });
+    const hoy = new Date(Date.now() - 6 * 3600 * 1000).toISOString().slice(0, 10);
+    res.json(await agenda.listarCitasDia(negocio, datos.data.fecha ?? hoy));
+  } catch (err) {
+    next(err);
+  }
+});
+
 router.post('/citas', requerirSesion, requerirPermiso('agenda', 'todo'), async (req, res, next) => {
   try {
     const negocio = negocioDe(req, res);

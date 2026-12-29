@@ -174,3 +174,29 @@ export async function crearCita(negocio, { sucursal_id, barbero_id, cliente_id, 
     conexion.release();
   }
 }
+
+// Citas de un día (fecha en hora de Ciudad de México) con cliente, barbero y servicios
+export async function listarCitasDia(negocio, fecha) {
+  const inicio = aUTC(fecha, '00:00');
+  const fin = new Date(inicio.getTime() + 24 * 3600 * 1000);
+  return consultar(
+    `SELECT c.id, c.estado, c.origen,
+            DATE_FORMAT(c.inicio, '%H:%i') AS hora,
+            DATE_FORMAT(c.fin, '%H:%i') AS hora_fin,
+            b.id AS barbero_id, b.nombre AS barbero,
+            cl.nombre AS cliente, cl.telefono,
+            s.nombre AS sucursal,
+            GROUP_CONCAT(sv.nombre ORDER BY sv.nombre SEPARATOR ', ') AS servicios
+       FROM citas c
+       JOIN barberos b ON b.negocio_id = c.negocio_id AND b.id = c.barbero_id
+       JOIN clientes cl ON cl.negocio_id = c.negocio_id AND cl.id = c.cliente_id
+       JOIN sucursales s ON s.negocio_id = c.negocio_id AND s.id = c.sucursal_id
+       LEFT JOIN cita_servicios cs ON cs.negocio_id = c.negocio_id AND cs.cita_id = c.id
+       LEFT JOIN servicios sv ON sv.negocio_id = cs.negocio_id AND sv.id = cs.servicio_id
+      WHERE c.negocio_id = ? AND c.inicio >= ? AND c.inicio < ?
+      GROUP BY c.id
+      ORDER BY c.inicio, b.nombre`,
+    [negocio, aSQL(inicio), aSQL(fin)],
+  );
+}
+
