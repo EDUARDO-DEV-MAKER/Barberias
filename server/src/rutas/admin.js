@@ -274,9 +274,11 @@ router.put('/barberias/:id/miembros/:usuarioId', ...soloAdmin, async (req, res, 
     if (datos.data.sucursal_id && !(await barberias.sucursalDeBarberia(req.params.id, datos.data.sucursal_id))) {
       return res.status(400).json({ error: 'Esa sucursal no pertenece a esta barbería.' });
     }
-    if (!(await barberias.actualizarMiembro(req.params.id, req.params.usuarioId, datos.data))) {
-      return res.status(404).json({ error: 'Esa persona no está en la barbería.' });
+    const resultado = await barberias.actualizarMiembro(req.params.id, req.params.usuarioId, datos.data);
+    if (resultado === 'compartida') {
+      return res.status(409).json({ error: 'Esta cuenta tiene acceso a otra barbería. Para cambiar su correo o nombre, crea una cuenta nueva para esta barbería.' });
     }
+    if (!resultado) return res.status(404).json({ error: 'Esa persona no está en la barbería.' });
     res.json({ ok: true });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Ese correo ya está registrado con otra cuenta.' });

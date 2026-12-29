@@ -146,10 +146,21 @@ export const eliminarSucursal = async (negocioId, id) => {
 };
 
 // ---- Usuarios de una barbería ----
+// Devuelve true si se guardó, false si la persona no está en la barbería, o un texto con el motivo
+// si la cuenta pertenece a otra barbería (cambiar su correo o nombre afectaría a las dos).
 export async function actualizarMiembro(negocioId, usuarioId, { nombre, correo, rol, sucursal_id }) {
   const conexion = await pool.getConnection();
   try {
     await conexion.beginTransaction();
+    const [[cuenta]] = await conexion.query(
+      `SELECT u.nombre, u.correo, (SELECT COUNT(*) FROM miembros x WHERE x.usuario_id = u.id) AS barberias
+         FROM usuarios u WHERE u.id = ? FOR UPDATE`,
+      [usuarioId],
+    );
+    if (cuenta && cuenta.barberias > 1 && (cuenta.correo !== correo || cuenta.nombre !== nombre)) {
+      await conexion.rollback();
+      return 'compartida';
+    }
     const [m] = await conexion.query(
       'UPDATE miembros SET rol = ?, sucursal_id = ? WHERE negocio_id = ? AND usuario_id = ?',
       [rol, sucursal_id ?? null, negocioId, usuarioId],
