@@ -20,8 +20,8 @@ function Logo({ mini }) {
       </div>
       {!mini && (
         <>
-          <p className="text-xl font-bold tracking-wide text-white">{marca.nombre.toUpperCase()}</p>
-          <p className="text-[10px] tracking-[0.35em] text-slate-300">{marca.subtitulo.toUpperCase()}</p>
+          <p className="whitespace-nowrap text-lg font-bold tracking-wide text-white sm:text-xl">{marca.nombre.toUpperCase()}</p>
+          <p className="whitespace-nowrap text-[10px] tracking-[0.35em] text-slate-300">{marca.subtitulo.toUpperCase()}</p>
         </>
       )}
     </div>
@@ -90,7 +90,7 @@ export default function Layout() {
 
       <div className="flex min-h-screen">
         <aside
-          className={`fixed inset-y-0 left-0 z-50 flex w-64 flex-col overflow-hidden bg-neutral-950 text-neutral-300 transition-[transform,width] duration-200
+          className={`fixed inset-y-0 left-0 z-50 flex w-[min(16rem,85vw)] flex-col overflow-hidden bg-neutral-950 text-neutral-300 transition-[transform,width] duration-200
             ${abiertoMovil ? 'translate-x-0' : '-translate-x-full'}
             md:sticky md:top-0 md:h-screen md:translate-x-0 md:shrink-0
             ${contraida ? 'md:w-20' : 'md:w-64'}`}
@@ -106,7 +106,7 @@ export default function Layout() {
               {Object.entries(grupos).map(([clave, titulo]) => (
                 permitidos.some((m) => m.grupo === clave) && (
                   <div key={clave} className="mt-4 first:mt-0">
-                    {mini ? <hr className="mx-3 mb-2 border-white/10" /> : <p className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-widest text-neutral-500">{titulo}</p>}
+                    {mini ? <hr className="mx-3 mb-2 border-white/10" /> : <p className="whitespace-nowrap px-4 pb-2 text-[11px] font-semibold uppercase tracking-widest text-neutral-500">{titulo}</p>}
                     {permitidos.filter((m) => m.grupo === clave).map(({ ruta, texto, icono: Icono, fin }) => (
                       <NavLink
                         key={ruta}
@@ -116,7 +116,7 @@ export default function Layout() {
                         aria-label={texto}
                         onClick={() => setAbiertoMovil(false)}
                         className={({ isActive }) =>
-                          `mb-1 flex items-center gap-3 rounded-full py-2.5 text-sm font-medium transition ${mini ? 'justify-center px-0' : 'px-4'} ${
+                          `mb-1 flex items-center gap-3 whitespace-nowrap rounded-full py-2.5 text-sm font-medium transition ${mini ? 'justify-center px-0' : 'px-4'} ${
                             isActive ? 'bg-[#dc2626] text-white shadow' : 'hover:bg-white/10 hover:text-white'
                           }`
                         }
@@ -133,12 +133,12 @@ export default function Layout() {
           <div className="shrink-0 space-y-4 px-4 pb-6 pt-4">
             <button
               onClick={() => setConfirmarSalida(true)}
-              className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-full border border-white/20 px-4 py-2.5 text-sm font-medium text-white transition hover:border-[#dc2626] hover:bg-[#dc2626]"
+              className="flex w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/20 px-4 py-2.5 text-sm font-medium text-white transition hover:border-[#dc2626] hover:bg-[#dc2626]"
               title="Cerrar sesión"
             >
               <LogOut size={16} />{!mini && ' Cerrar sesión'}
             </button>
-            {!mini && <p className="px-2 text-center text-sm font-semibold italic text-white">{marca.eslogan}</p>}
+            {!mini && <p className="px-2 text-center text-xs font-semibold italic text-white sm:text-sm">{marca.eslogan}</p>}
           </div>
         </aside>
 
