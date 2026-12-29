@@ -10,20 +10,23 @@ import { Reloj } from './ui/reloj'
 import { ScrollArea } from './ui/scroll-area'
 
 // Logo: completo en pantallas grandes; compacto cuando la barra está contraída
-function Logo({ mini }) {
+// Texto del menú: se oculta en escritorio cuando la barra está contraída
+// (md) y en tabletas (md a lg); siempre se ve en el menú de celular.
+const textoMenu = (contraida) => (contraida ? 'md:hidden' : 'md:hidden lg:inline')
+const textoBloque = (contraida) => (contraida ? 'md:hidden' : 'md:hidden lg:block')
+
+function Logo({ contraida }) {
   return (
-    <div className={`flex flex-col items-center gap-2 ${mini ? 'py-4' : 'py-6'}`}>
-      <div className={`flex flex-col overflow-hidden rounded-full border border-white/30 bg-white ${mini ? 'h-10 w-4' : 'h-16 w-6'}`}>
+    <div className={`flex flex-col items-center gap-2 py-6 ${contraida ? 'md:py-4' : ''}`}>
+      <div className={`flex flex-col overflow-hidden rounded-full border border-white/30 bg-white h-16 w-6 ${contraida ? 'md:h-10 md:w-4' : ''}`}>
         <div className="h-1/3 bg-rojo" />
         <div className="h-1/3 bg-azul" />
         <div className="h-1/3 bg-rojo" />
       </div>
-      {!mini && (
-        <>
-          <p className="whitespace-nowrap text-lg font-bold tracking-wide text-white sm:text-xl">{marca.nombre.toUpperCase()}</p>
-          <p className="whitespace-nowrap text-[10px] tracking-[0.35em] text-slate-300">{marca.subtitulo.toUpperCase()}</p>
-        </>
-      )}
+      <div className={textoBloque(contraida)}>
+        <p className="whitespace-nowrap text-center text-lg font-bold tracking-wide text-white sm:text-xl">{marca.nombre.toUpperCase()}</p>
+        <p className="whitespace-nowrap text-center text-[10px] tracking-[0.35em] text-slate-300">{marca.subtitulo.toUpperCase()}</p>
+      </div>
     </div>
   )
 }
@@ -57,8 +60,6 @@ export default function Layout() {
   const { usuario, negocio } = estado.sesion
   const permitidos = modulosPara(estado.sesion, permisos)
   const rutaPermitida = permitidos.some((m) => m.ruta === ubicacion.pathname)
-  // Con texto: en escritorio si no está contraída, y siempre dentro del menú móvil abierto
-  const mini = contraida && !abiertoMovil
 
   async function salir() {
     await api('/api/auth/salir', { metodo: 'POST' }).catch(() => {})
@@ -93,20 +94,21 @@ export default function Layout() {
           className={`fixed inset-y-0 left-0 z-50 flex w-[min(16rem,85vw)] flex-col overflow-hidden bg-neutral-950 text-neutral-300 transition-[transform,width] duration-200
             ${abiertoMovil ? 'translate-x-0' : '-translate-x-full'}
             md:sticky md:top-0 md:h-screen md:translate-x-0 md:shrink-0
-            ${contraida ? 'md:w-20' : 'md:w-64'}`}
+            ${contraida ? 'md:w-20' : 'md:w-20 lg:w-64'}`}
         >
           <div className="flex items-center justify-end px-3 pt-3 md:hidden">
             <button onClick={() => setAbiertoMovil(false)} className="rounded-full p-2 text-neutral-300 hover:bg-white/10" aria-label="Cerrar menú">
               <X size={20} />
             </button>
           </div>
-          <Logo mini={mini} />
+          <Logo contraida={contraida} />
           <ScrollArea className="flex-1">
             <nav className="flex flex-col gap-1 px-3 pb-4">
               {Object.entries(grupos).map(([clave, titulo]) => (
                 permitidos.some((m) => m.grupo === clave) && (
                   <div key={clave} className="mt-4 first:mt-0">
-                    {mini ? <hr className="mx-3 mb-2 border-white/10" /> : <p className="whitespace-nowrap px-4 pb-2 text-[11px] font-semibold uppercase tracking-widest text-neutral-500">{titulo}</p>}
+                    <hr className={`mx-3 mb-2 border-white/10 hidden ${contraida ? 'md:block' : 'md:block lg:hidden'}`} />
+                    <p className={`${textoBloque(contraida)} whitespace-nowrap px-4 pb-2 text-[11px] font-semibold uppercase tracking-widest text-neutral-500`}>{titulo}</p>
                     {permitidos.filter((m) => m.grupo === clave).map(({ ruta, texto, icono: Icono, fin }) => (
                       <NavLink
                         key={ruta}
@@ -116,13 +118,13 @@ export default function Layout() {
                         aria-label={texto}
                         onClick={() => setAbiertoMovil(false)}
                         className={({ isActive }) =>
-                          `mb-1 flex items-center gap-3 whitespace-nowrap rounded-full py-2.5 text-sm font-medium transition ${mini ? 'justify-center px-0' : 'px-4'} ${
+                          `mb-1 flex items-center gap-3 whitespace-nowrap rounded-full px-4 py-2.5 text-sm font-medium transition ${contraida ? 'md:justify-center md:px-0' : 'md:justify-center md:px-0 lg:justify-start lg:px-4'} ${
                             isActive ? 'bg-[#dc2626] text-white shadow' : 'hover:bg-white/10 hover:text-white'
                           }`
                         }
                       >
                         <Icono size={18} className="shrink-0" />
-                        {!mini && texto}
+                        <span className={textoMenu(contraida)}>{texto}</span>
                       </NavLink>
                     ))}
                   </div>
@@ -136,9 +138,10 @@ export default function Layout() {
               className="flex w-full cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/20 px-4 py-2.5 text-sm font-medium text-white transition hover:border-[#dc2626] hover:bg-[#dc2626]"
               title="Cerrar sesión"
             >
-              <LogOut size={16} />{!mini && ' Cerrar sesión'}
+              <LogOut size={16} />
+              <span className={textoMenu(contraida)}>Cerrar sesión</span>
             </button>
-            {!mini && <p className="px-2 text-center text-xs font-semibold italic text-white sm:text-sm">{marca.eslogan}</p>}
+            <p className={`${textoBloque(contraida)} px-2 text-center text-xs font-semibold italic text-white sm:text-sm`}>{marca.eslogan}</p>
           </div>
         </aside>
 
