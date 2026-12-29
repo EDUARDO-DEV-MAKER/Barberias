@@ -1,7 +1,7 @@
 // Piezas reutilizables construidas con DaisyUI (componentes sobre Tailwind).
 
 export function Tarjeta({ children, className = '' }) {
-  return <div className={`card bg-base-100 border border-base-300 shadow-sm ${className}`}><div className="card-body p-5">{children}</div></div>
+  return <div className={`card min-w-0 bg-base-100 border border-base-300 shadow-sm ${className}`}><div className="card-body min-w-0 overflow-x-auto p-4 sm:p-5">{children}</div></div>
 }
 
 export function Encabezado({ titulo, descripcion, children }) {
