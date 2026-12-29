@@ -39,6 +39,7 @@ export default function Layout() {
   const ubicacion = useLocation()
   const [estado, setEstado] = useState({ cargando: true, sesion: null })
   const [permisos, setPermisos] = useState({})
+  const [permisosListos, setPermisosListos] = useState(false)
   const [contraida, setContraida] = useState(false) // escritorio: solo iconos
   const [abiertoMovil, setAbiertoMovil] = useState(false) // celular/tableta: menú deslizable
   const [confirmarSalida, setConfirmarSalida] = useState(false)
@@ -47,12 +48,16 @@ export default function Layout() {
     api('/api/auth/sesion')
       .then((sesion) => {
         setEstado({ cargando: false, sesion })
-        return api('/api/auth/permisos').then(setPermisos).catch(() => {})
+        return api('/api/auth/permisos')
+          .then(setPermisos)
+          .catch(() => {})
+          .finally(() => setPermisosListos(true))
       })
       .catch(() => setEstado({ cargando: false, sesion: null }))
   }, [])
 
-  if (estado.cargando) {
+  // No decidir nada hasta tener la matriz: evita el bucle login ↔ panel
+  if (estado.cargando || (estado.sesion && !permisosListos)) {
     return <div className="flex min-h-screen items-center justify-center text-base-content/50">Cargando…</div>
   }
   if (!estado.sesion) return <Navigate to="/login" replace />
@@ -194,7 +199,15 @@ export default function Layout() {
           </header>
 
           <main className="min-w-0 flex-1 p-4 sm:p-6">
-            {rutaPermitida ? <Outlet /> : <Navigate to={permitidos[0]?.ruta ?? '/login'} replace />}
+            {permitidos.length === 0 ? (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
+                Tu cuenta no tiene módulos asignados. Pide al administrador que revise tus permisos.
+              </div>
+            ) : rutaPermitida ? (
+              <Outlet />
+            ) : (
+              <Navigate to={permitidos[0].ruta} replace />
+            )}
           </main>
         </div>
       </div>
