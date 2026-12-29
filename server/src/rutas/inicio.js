@@ -2,7 +2,7 @@
 // Las consultas viven en consultas/dueno/inicio.js.
 import { Router } from 'express';
 import { requerirSesion } from './auth.js';
-import { requerirRol, ROLES_BARBERIA } from '../permisos.js';
+import { requerirPermiso } from '../permisos.js';
 import { resumenDelDia, proximasDelDia } from '../consultas/dueno/inicio.js';
 
 const router = Router();
@@ -12,7 +12,7 @@ const vacio = {
   proximas: [],
 };
 
-router.get('/', requerirSesion, requerirRol(...ROLES_BARBERIA), async (req, res, next) => {
+router.get('/', requerirSesion, requerirPermiso('inicio', 'ver'), async (req, res, next) => {
   try {
     const negocio = req.sesion.negocio_id;
     if (!negocio) return res.json(vacio);

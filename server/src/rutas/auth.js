@@ -1,3 +1,4 @@
+import { permisosDeRol } from '../consultas/comun/permisos.js';
 // Inicio y cierre de sesión. La sesión vive en la tabla `sesiones` y en una cookie httpOnly.
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
@@ -126,6 +127,15 @@ router.post('/login', limiteLogin, async (req, res, next) => {
 
 router.get('/sesion', requerirSesion, (req, res) => {
   res.json(respuestaSesion(req.sesion));
+});
+
+// Permisos del rol de la sesión: { modulo: nivel }
+router.get('/permisos', requerirSesion, async (req, res, next) => {
+  try {
+    res.json(await permisosDeRol(req.sesion.rol));
+  } catch (err) {
+    next(err);
+  }
 });
 
 router.post('/salir', async (req, res, next) => {

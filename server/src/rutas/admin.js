@@ -4,6 +4,7 @@ import { Router } from 'express';
 import { z } from 'zod';
 import { requerirSesion } from './auth.js';
 import { requerirAdmin } from '../permisos.js';
+import * as matriz from '../consultas/admin/permisos.js';
 import * as planes from '../consultas/admin/planes.js';
 import * as barberias from '../consultas/admin/barberias.js';
 import { resumenPlataforma } from '../consultas/admin/tablero.js';
@@ -279,6 +280,38 @@ router.put('/barberias/:id/miembros/:usuarioId', ...soloAdmin, async (req, res, 
     res.json({ ok: true });
   } catch (err) {
     if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Ese correo ya está registrado con otra cuenta.' });
+    next(err);
+  }
+});
+
+// Matriz de permisos por rol (A14)
+const esquemaCambios = z.object({
+  cambios: z
+    .array(
+      z.object({
+        rol: z.enum(matriz.ROLES),
+        modulo: z.enum(matriz.MODULOS.map((m) => m.clave)),
+        nivel: z.enum(matriz.NIVELES),
+      }),
+    )
+    .max(200),
+});
+
+router.get('/permisos', ...soloAdmin, async (req, res, next) => {
+  try {
+    res.json(await matriz.listarMatriz());
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.put('/permisos', ...soloAdmin, async (req, res, next) => {
+  try {
+    const datos = esquemaCambios.safeParse(req.body);
+    if (!datos.success) return errorDeValidacion(res, datos);
+    await matriz.guardarMatriz(datos.data.cambios);
+    res.json({ ok: true });
+  } catch (err) {
     next(err);
   }
 });

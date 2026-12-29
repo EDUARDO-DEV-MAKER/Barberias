@@ -3,14 +3,7 @@ import { KeyRound, Lock, LockOpen, Plus } from 'lucide-react'
 import { useState } from 'react'
 import { Aviso, Badge, Boton, Campo, Encabezado, Tarjeta, claseInput } from '../../components/ui'
 import { usuariosPlataforma as inicial } from '../../data/catalogos'
-
-const permisos = [
-  ['Barberías y planes', 'Todo', 'Sin acceso', 'Sin acceso', 'Sin acceso'],
-  ['Mensualidades', 'Todo', 'Solo lo suyo', 'Sin acceso', 'Sin acceso'],
-  ['Agenda y citas', 'Sin acceso', 'Todo', 'Todo', 'Solo lo suyo'],
-  ['Caja y ventas', 'Sin acceso', 'Todo', 'Todo', 'Sin acceso'],
-  ['Comisiones', 'Sin acceso', 'Todo', 'Sin acceso', 'Solo lo suyo'],
-]
+import MatrizPermisos from './MatrizPermisos'
 
 export default function Usuarios() {
   const [usuarios, setUsuarios] = useState(inicial)
@@ -96,30 +89,7 @@ export default function Usuarios() {
         </table>
       </Tarjeta>
 
-      <Tarjeta>
-        <h2 className="mb-4 text-lg font-semibold text-slate-900">Roles y permisos</h2>
-        <table className="w-full text-left text-sm">
-          <thead className="bg-slate-50 text-xs uppercase text-slate-500">
-            <tr>
-              <th className="rounded-l-lg px-3 py-2">Módulo</th>
-              <th className="px-3 py-2">Administrador</th>
-              <th className="px-3 py-2">Dueño</th>
-              <th className="px-3 py-2">Recepción</th>
-              <th className="rounded-r-lg px-3 py-2">Barbero</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {permisos.map((fila) => (
-              <tr key={fila[0]}>
-                {fila.map((celda, i) => (
-                  <td key={i} className={`px-3 py-2.5 ${i === 0 ? 'font-medium text-slate-800' : celda === 'Sin acceso' ? 'text-slate-400' : 'text-slate-700'}`}>{celda}</td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="mt-3 text-xs text-slate-500">Propuesta inicial del Excel. Los encargados por sucursal se definen en Barbería.</p>
-      </Tarjeta>
+      <MatrizPermisos />
     </div>
   )
 }

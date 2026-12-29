@@ -30,11 +30,15 @@ export default function Layout() {
   const navegar = useNavigate()
   const ubicacion = useLocation()
   const [estado, setEstado] = useState({ cargando: true, sesion: null })
+  const [permisos, setPermisos] = useState({})
   const [confirmarSalida, setConfirmarSalida] = useState(false)
 
   useEffect(() => {
     api('/api/auth/sesion')
-      .then((sesion) => setEstado({ cargando: false, sesion }))
+      .then((sesion) => {
+        setEstado({ cargando: false, sesion })
+        return api('/api/auth/permisos').then(setPermisos).catch(() => {})
+      })
       .catch(() => setEstado({ cargando: false, sesion: null }))
   }, [])
 
@@ -44,7 +48,7 @@ export default function Layout() {
   if (!estado.sesion) return <Navigate to="/login" replace />
 
   const { usuario, negocio } = estado.sesion
-  const permitidos = modulosPara(estado.sesion)
+  const permitidos = modulosPara(estado.sesion, permisos)
   const rutaPermitida = permitidos.some((m) => m.ruta === ubicacion.pathname)
 
   async function salir() {
