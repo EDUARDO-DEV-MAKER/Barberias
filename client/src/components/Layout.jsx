@@ -1,4 +1,4 @@
-import { Bell, ChevronDown, LogOut, Menu, PanelLeftClose, PanelLeftOpen, Search, X } from 'lucide-react'
+import { LogOut, Menu, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { NavLink, Navigate, Outlet, useLocation, useNavigate } from 'react-router'
 import { api } from '../api'
@@ -6,6 +6,9 @@ import { marca } from '../config'
 import { SesionContext } from '../contexto/sesion'
 import { grupos, modulosPara } from '../modulos/registro'
 import { Button } from './ui/button'
+import { Buscador } from './ui/buscador'
+import { MenuPerfil } from './ui/menu-perfil'
+import { Notificaciones } from './ui/notificaciones'
 import { Reloj } from './ui/reloj'
 import { ScrollArea } from './ui/scroll-area'
 
@@ -31,8 +34,6 @@ function Logo({ contraida }) {
   )
 }
 
-const iniciales = (nombre = '') =>
-  nombre.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('') || '?'
 
 export default function Layout() {
   const navegar = useNavigate()
@@ -171,30 +172,12 @@ export default function Layout() {
               {contraida ? <PanelLeftOpen size={20} /> : <PanelLeftClose size={20} />}
             </button>
 
-            <div className="hidden w-full max-w-md items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-400 sm:flex">
-              <Search size={16} />
-              <span className="flex-1 truncate">Buscar clientes, reservas o servicios...</span>
-              <kbd className="rounded border border-slate-300 bg-white px-1.5 text-xs">⌘ K</kbd>
-            </div>
+            <Buscador modulos={permitidos} />
 
             <div className="ml-auto flex items-center gap-3 sm:gap-5">
               <Reloj />
-              <button className="relative rounded-full p-2 text-slate-600 hover:bg-slate-100" aria-label="Notificaciones">
-                <Bell size={20} />
-              </button>
-              <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-neutral-950 text-sm font-semibold text-white">
-                  {iniciales(usuario.nombre)}
-                </div>
-                <div className="hidden leading-tight md:block">
-                  <p className="text-sm font-semibold text-slate-900">{usuario.nombre}</p>
-                  <p className="text-xs text-slate-500">{usuario.rol ?? negocio?.nombre ?? ''}</p>
-                </div>
-                <button onClick={() => setConfirmarSalida(true)} className="ml-1 rounded p-1 text-slate-500 hover:bg-slate-100" aria-label="Cerrar sesión" title="Cerrar sesión">
-                  <LogOut size={16} />
-                </button>
-                <ChevronDown size={16} className="hidden text-slate-400 md:block" />
-              </div>
+<Notificaciones permitidos={permitidos} />
+              <MenuPerfil usuario={usuario} negocio={negocio} onSalir={() => setConfirmarSalida(true)} />
             </div>
           </header>
 
