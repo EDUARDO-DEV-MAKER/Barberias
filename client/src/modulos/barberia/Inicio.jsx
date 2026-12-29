@@ -105,6 +105,7 @@ export default function Inicio() {
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
   const [seleccionada, setSeleccionada] = useState(hoyMX)
+  const [modoDia, setModoDia] = useState(false) // false = próximas reservas; true = un día elegido
   const [citasDia, setCitasDia] = useState(null)
   const [cargandoCitas, setCargandoCitas] = useState(true)
 
@@ -115,21 +116,30 @@ export default function Inicio() {
   // Citas del día elegido en el calendario
   useEffect(() => {
     let vigente = true
-    api(`/api/agenda/citas?fecha=${seleccionada}`)
+    const ruta = modoDia ? `/api/agenda/citas?fecha=${seleccionada}` : '/api/agenda/citas?proximas=1'
+    api(ruta)
       .then((d) => { if (vigente) setCitasDia(d) })
       .catch((err) => { if (vigente) { setCitasDia([]); setError(err.message) } })
       .finally(() => { if (vigente) setCargandoCitas(false) })
     return () => { vigente = false }
-  }, [seleccionada])
+  }, [seleccionada, modoDia])
 
   function elegirDia(fecha) {
     setCargandoCitas(true)
     setSeleccionada(fecha)
+    setModoDia(true)
   }
 
-  const tituloDia = seleccionada === hoyMX()
-    ? 'Reservas de hoy'
-    : `Reservas del ${new Date(`${seleccionada}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}`
+  function verProximas() {
+    setCargandoCitas(true)
+    setModoDia(false)
+  }
+
+  const tituloDia = !modoDia
+    ? 'Próximas reservas'
+    : seleccionada === hoyMX()
+      ? 'Reservas de hoy'
+      : `Reservas del ${new Date(`${seleccionada}T12:00:00`).toLocaleDateString('es-MX', { day: 'numeric', month: 'long' })}`
 
   const resumen = datos?.resumen ?? resumenVacio
   const proximas = citasDia ?? []
@@ -169,14 +179,19 @@ export default function Inicio() {
         <Tarjeta className="xl:col-span-2">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-slate-900">{tituloDia}</h2>
-            <Link to="/agenda" className="flex items-center gap-1 text-sm font-medium text-rojo hover:underline">
-              Ver agenda completa <ChevronRight size={16} />
-            </Link>
+            <div className="flex items-center gap-4">
+              {modoDia && (
+                <button onClick={verProximas} className="cursor-pointer text-sm font-medium text-slate-600 hover:underline">Ver próximas</button>
+              )}
+              <Link to="/agenda" className="flex items-center gap-1 text-sm font-medium text-rojo hover:underline">
+                Ver agenda completa <ChevronRight size={16} />
+              </Link>
+            </div>
           </div>
           {cargandoCitas ? (
             <p className="py-10 text-center text-sm text-slate-400">Cargando reservas…</p>
           ) : proximas.length === 0 ? (
-            <p className="py-10 text-center text-sm text-slate-400">Sin reservas para este día.</p>
+            <p className="py-10 text-center text-sm text-slate-400">{modoDia ? 'Sin reservas para este día.' : 'No hay reservas próximas.'}</p>
           ) : (
             <table className="w-full text-left text-sm">
               <thead className="bg-slate-50 text-xs uppercase text-slate-500">

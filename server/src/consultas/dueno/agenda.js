@@ -179,6 +179,15 @@ export async function crearCita(negocio, { sucursal_id, barbero_id, cliente_id, 
 export async function listarCitasDia(negocio, fecha) {
   const inicio = aUTC(fecha, '00:00');
   const fin = new Date(inicio.getTime() + 24 * 3600 * 1000);
+  return consultarCitas(negocio, 'AND c.inicio >= ? AND c.inicio < ?', [aSQL(inicio), aSQL(fin)], 'c.inicio');
+}
+
+// Próximas citas desde este momento (sin canceladas ni no asistió)
+export async function listarProximasCitas(negocio, limite = 20) {
+  return consultarCitas(negocio, "AND c.inicio >= UTC_TIMESTAMP() AND c.estado NOT IN ('cancelada','no_asistio')", [], 'c.inicio', limite);
+}
+
+async function consultarCitas(negocio, filtro, valores, orden, limite) {
   return consultar(
     `SELECT c.id, c.estado, c.origen,
             DATE_FORMAT(c.inicio, '%H:%i') AS hora,
@@ -193,10 +202,10 @@ export async function listarCitasDia(negocio, fecha) {
        JOIN sucursales s ON s.negocio_id = c.negocio_id AND s.id = c.sucursal_id
        LEFT JOIN cita_servicios cs ON cs.negocio_id = c.negocio_id AND cs.cita_id = c.id
        LEFT JOIN servicios sv ON sv.negocio_id = cs.negocio_id AND sv.id = cs.servicio_id
-      WHERE c.negocio_id = ? AND c.inicio >= ? AND c.inicio < ?
+      WHERE c.negocio_id = ? ${filtro}
       GROUP BY c.id
-      ORDER BY c.inicio, b.nombre`,
-    [negocio, aSQL(inicio), aSQL(fin)],
+      ORDER BY ${orden}, b.nombre${limite ? ' LIMIT ' + Number(limite) : ''}`,
+    [negocio, ...valores],
   );
 }
 

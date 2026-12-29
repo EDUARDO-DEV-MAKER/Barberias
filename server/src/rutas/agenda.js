@@ -76,6 +76,7 @@ const esquemaCita = z
 // Citas de un día (por defecto hoy en Ciudad de México)
 const esquemaListado = z.object({
   fecha: z.string().regex(fechaValida, 'Fecha inválida.').optional(),
+  proximas: z.enum(['1']).optional(),
 });
 
 router.get('/citas', requerirSesion, requerirPermiso('agenda', 'ver'), async (req, res, next) => {
@@ -84,6 +85,7 @@ router.get('/citas', requerirSesion, requerirPermiso('agenda', 'ver'), async (re
     if (!negocio) return;
     const datos = esquemaListado.safeParse(req.query);
     if (!datos.success) return res.status(400).json({ error: datos.error.issues[0].message });
+    if (datos.data.proximas) return res.json(await agenda.listarProximasCitas(negocio));
     const hoy = new Date(Date.now() - 6 * 3600 * 1000).toISOString().slice(0, 10);
     res.json(await agenda.listarCitasDia(negocio, datos.data.fecha ?? hoy));
   } catch (err) {
